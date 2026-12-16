@@ -22,6 +22,7 @@ from .coordinator import (
     AnalyticsCoordinator,
     MonitorConfigEntry,
     MonitorRuntime,
+    RadarCoordinator,
     SiteCoordinator,
     StatusCoordinator,
 )
@@ -54,7 +55,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: MonitorConfigEntry) -> b
     await analytics.async_config_entry_first_refresh()
     # The status page is not essential: a failure must not block the setup.
     await status.async_refresh()
-    runtime = MonitorRuntime(client, account, analytics, status)
+    # Radar is optional too (it needs Account → Radar → Read on the token).
+    radar = RadarCoordinator(hass, entry, client, session, user_agent)
+    await radar.async_refresh()
+    runtime = MonitorRuntime(client, account, analytics, status, radar)
     for subentry in entry.subentries.values():
         if subentry.subentry_type != SUBENTRY_SITE:
             continue

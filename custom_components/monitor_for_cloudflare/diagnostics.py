@@ -79,6 +79,20 @@ async def async_get_config_entry_diagnostics(
         "zones": zones,
         "api_requests_since_start": runtime.client.request_count,
         "status_page_ok": runtime.status.last_update_success,
+        "radar": {
+            "ok": runtime.radar.last_update_success,
+            "location": runtime.radar.location,
+            "asn_from_options": bool(runtime.radar.configured_asn),
+            "parts": (
+                {
+                    k: v is not None
+                    for k, v in asdict(runtime.radar.data).items()
+                    if k not in ("location", "asn", "asn_name")
+                }
+                if runtime.radar.data
+                else None
+            ),
+        },
         "sites": [
             {
                 "online": site.online,

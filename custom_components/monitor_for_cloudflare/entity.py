@@ -58,6 +58,18 @@ def platform_device(entry: MonitorConfigEntry) -> DeviceInfo:
     )
 
 
+def radar_device(entry: MonitorConfigEntry) -> DeviceInfo:
+    """Return the device for the Cloudflare Radar sensors."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"{entry.entry_id}_radar")},
+        entry_type=DeviceEntryType.SERVICE,
+        translation_key="radar",
+        manufacturer=MANUFACTURER,
+        model="Radar",
+        configuration_url="https://radar.cloudflare.com/",
+    )
+
+
 def site_device(site: SiteCoordinator) -> DeviceInfo:
     """Return the device of a monitored website."""
     return DeviceInfo(

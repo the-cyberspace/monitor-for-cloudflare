@@ -16,12 +16,16 @@ CONF_STATUS_INTERVAL: Final = "status_interval"
 CONF_STATUS_COMPONENTS: Final = "status_components"
 CONF_FAST_MS: Final = "fast_threshold"
 CONF_SLOW_MS: Final = "slow_threshold"
+CONF_RADAR_INTERVAL: Final = "radar_interval"
+CONF_RADAR_LOCATION: Final = "radar_location"
+CONF_RADAR_ASN: Final = "radar_asn"
 
 DEFAULT_ZONE_INTERVAL: Final = 10  # minutes
 DEFAULT_ANALYTICS_INTERVAL: Final = 15  # minutes
 DEFAULT_STATUS_INTERVAL: Final = 5  # minutes
 DEFAULT_FAST_MS: Final = 500
 DEFAULT_SLOW_MS: Final = 1500
+DEFAULT_RADAR_INTERVAL: Final = 30  # minutes
 # Status page components that matter for most users in western Europe; the
 # options let the user pick any other component.
 DEFAULT_STATUS_COMPONENTS: Final = [
@@ -30,6 +34,14 @@ DEFAULT_STATUS_COMPONENTS: Final = [
     "API",
     "Dashboard",
 ]
+
+# Cloudflare Radar. The data is published under CC BY-NC 4.0: attribution is
+# required and it may not be used commercially.
+RADAR_ATTRIBUTION: Final = "Data: Cloudflare Radar (CC BY-NC 4.0)"
+RADAR_RECENT: Final = "7d"  # dateRange for outages and anomalies
+RADAR_MAX_ITEMS: Final = 100  # worldwide list, filtered locally
+# Auto-detected provider (ASN) is looked up again after this time.
+RADAR_ASN_REFRESH: Final = timedelta(hours=24)
 
 # Website (subentry) settings.
 SUBENTRY_SITE: Final = "site"

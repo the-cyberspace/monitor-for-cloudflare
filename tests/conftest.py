@@ -24,6 +24,7 @@ from custom_components.monitor_for_cloudflare.api import (
     API_URL,
     GRAPHQL_URL,
     STATUS_URL,
+    TRACE_URL,
     CertificateInfo,
 )
 from custom_components.monitor_for_cloudflare.const import (
@@ -283,6 +284,48 @@ ACCOUNT_FORBIDDEN = {
 }
 
 
+RADAR_ASN = 64500  # documentation ASN (RFC 5398)
+
+
+def radar_series(last: float = 0.9, week_ago: float = 1.0) -> dict[str, Any]:
+    """Return an hourly Radar series of 8 days, normalised to its maximum."""
+    end = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    stamps = [end - timedelta(hours=h) for h in range(8 * 24, 0, -1)]
+    values = ["0.8"] * len(stamps)
+    values[-1] = str(last)
+    values[-1 - 7 * 24] = str(week_ago)
+    return {
+        "serie_0": {
+            "timestamps": [t.isoformat().replace("+00:00", "Z") for t in stamps],
+            "values": values,
+        },
+        "meta": {"lastUpdated": end.isoformat().replace("+00:00", "Z")},
+    }
+
+
+def radar_outage(location: str = "NL", active: bool = True) -> dict[str, Any]:
+    """Return an outage annotation of one network in a country."""
+    now = datetime.now(UTC)
+    return {
+        "id": "1",
+        "description": "Example ISP had a fixed-line outage",
+        "startDate": (now - timedelta(hours=2)).isoformat(),
+        "endDate": None if active else (now - timedelta(hours=1)).isoformat(),
+        "locations": [],
+        "asns": [RADAR_ASN],
+        "asnsDetails": [
+            {
+                "asn": str(RADAR_ASN),
+                "name": "EXAMPLE-ISP",
+                "location": {"code": location, "name": "Example"},
+            }
+        ],
+        "scope": None,
+        "linkedUrl": "https://radar.example.org/1",
+        "outage": {"outageCause": "POWER_OUTAGE", "outageType": "NETWORK"},
+    }
+
+
 def ok(result: Any, pages: int = 1) -> dict[str, Any]:
     """Wrap a result like the v4 API does."""
     return {
@@ -324,6 +367,9 @@ class CloudflareMock:
         }
         self.site_text = "<html>Example Domain</html>"
         self.site_exc: BaseException | None = None
+        self.radar_outages: list[dict[str, Any]] = [radar_outage()]
+        self.radar_anomalies: list[dict[str, Any]] = []
+        self.radar_status = 200
 
     def register(self) -> None:
         """(Re)register every endpoint."""
@@ -362,6 +408,37 @@ class CloudflareMock:
                 m.get(f"{API_URL}/accounts/{ACCOUNT_ID}/{path}", json=ok(items))
         m.post(GRAPHQL_URL, side_effect=self._graphql)
         m.get(STATUS_URL, json=self.status, status=self.status_code)
+        radar = f"{API_URL}/radar"
+        m.get(TRACE_URL, text="fl=1\nip=192.0.2.10\nloc=NL\n")
+        m.get(
+            f"{radar}/entities/ip",
+            json=ok({"ip": {"asn": str(RADAR_ASN), "asnOrgName": "Example ISP"}}),
+            status=self.radar_status,
+        )
+        m.get(
+            f"{radar}/entities/asns/{RADAR_ASN}",
+            json=ok({"asn": {"asn": RADAR_ASN, "name": "Example ISP (options)"}}),
+        )
+        m.get(
+            f"{radar}/annotations/outages",
+            json=ok({"annotations": self.radar_outages}),
+            status=self.radar_status,
+        )
+        m.get(
+            f"{radar}/traffic_anomalies",
+            json=ok({"trafficAnomalies": self.radar_anomalies}),
+            status=self.radar_status,
+        )
+        m.get(
+            f"{radar}/http/timeseries",
+            json=ok(radar_series()),
+            status=self.radar_status,
+        )
+        m.get(
+            f"{radar}/netflows/timeseries",
+            json=ok(radar_series(1.1, 1.0)),
+            status=self.radar_status,
+        )
         if self.site_exc is not None:
             m.get(SITE_URL, exc=self.site_exc)
         else:

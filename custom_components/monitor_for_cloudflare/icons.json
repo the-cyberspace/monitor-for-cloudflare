@@ -112,6 +112,18 @@
           "under_maintenance": "mdi:wrench-clock"
         }
       },
+      "radar_country_outages": {
+        "default": "mdi:web-off"
+      },
+      "radar_provider_outages": {
+        "default": "mdi:access-point-network-off"
+      },
+      "radar_country_traffic_change": {
+        "default": "mdi:chart-line"
+      },
+      "radar_provider_traffic_change": {
+        "default": "mdi:chart-line-variant"
+      },
       "response_time": {
         "default": "mdi:timer-outline"
       },

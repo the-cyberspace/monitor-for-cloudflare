@@ -15,6 +15,9 @@ import aiohttp
 API_URL = "https://api.cloudflare.com/client/v4"
 GRAPHQL_URL = f"{API_URL}/graphql"
 STATUS_URL = "https://www.cloudflarestatus.com/api/v2/summary.json"
+# Cloudflare's own trace endpoint: returns the public IP of this network, used
+# once a day to find the provider (ASN) for Radar. The IP is never stored.
+TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace"
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 # Cloudflare error codes that mean "this token may not do that".
 PERMISSION_CODES = {9109, 10000, 10001, 7003}
@@ -192,6 +195,13 @@ class CloudflareClient:
             raise CloudflareError(message)
         return dict(body.get("data") or {})
 
+    async def async_radar(self, path: str, params: dict[str, str]) -> dict[str, Any]:
+        """Read one Cloudflare Radar endpoint (needs Account → Radar → Read)."""
+        body = await self._request(
+            "GET", f"/radar{path}", params={**params, "format": "json"}
+        )
+        return dict(body.get("result") or {})
+
 
 def _first_error(body: dict[str, Any]) -> str:
     errors = body.get("errors") or []
@@ -214,6 +224,23 @@ async def async_status_summary(
     except (aiohttp.ClientError, TimeoutError, ValueError) as err:
         raise StatusPageError(str(err) or type(err).__name__) from err
     return data
+
+
+async def async_public_ip(session: aiohttp.ClientSession, user_agent: str) -> str:
+    """Return the public IP address of this network via Cloudflare's trace."""
+    try:
+        async with session.get(
+            TRACE_URL, headers={"User-Agent": user_agent}, timeout=REQUEST_TIMEOUT
+        ) as resp:
+            resp.raise_for_status()
+            text = await resp.text()
+    except (aiohttp.ClientError, TimeoutError) as err:
+        raise CloudflareConnectionError(str(err) or type(err).__name__) from err
+    for line in text.splitlines():
+        key, _, value = line.partition("=")
+        if key == "ip" and value:
+            return value.strip()
+    raise CloudflareError("no ip in trace")
 
 
 @dataclass(slots=True)

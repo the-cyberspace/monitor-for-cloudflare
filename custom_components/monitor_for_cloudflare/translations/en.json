@@ -117,6 +117,9 @@
           "analytics_interval": "Analytics interval",
           "status_interval": "Status page interval",
           "status_components": "Status page components",
+          "radar_interval": "Radar interval",
+          "radar_location": "Radar country",
+          "radar_asn": "Provider network (ASN)",
           "fast_threshold": "Fast below",
           "slow_threshold": "Slow from"
         },
@@ -125,6 +128,9 @@
           "analytics_interval": "Traffic and firewall events (2 GraphQL queries per zone).",
           "status_interval": "The public status page; no token needed.",
           "status_components": "One sensor per component, for example the Amsterdam data center.",
+          "radar_interval": "Internet outages and traffic trends from Cloudflare Radar (about 7 API requests). Needs Account → Radar → Read on the token.",
+          "radar_location": "Two-letter country code, for example NL. Empty: the country of Home Assistant.",
+          "radar_asn": "0 finds the provider from the public IP address of this network once a day.",
           "fast_threshold": "Average response time that counts as fast.",
           "slow_threshold": "Average response time that counts as slow."
         }
@@ -140,6 +146,9 @@
     },
     "platform": {
       "name": "Cloudflare status"
+    },
+    "radar": {
+      "name": "Cloudflare Radar"
     },
     "site": {
       "name": "{name} website"
@@ -284,6 +293,18 @@
           "major_outage": "Major outage",
           "under_maintenance": "Under maintenance"
         }
+      },
+      "radar_country_outages": {
+        "name": "Internet outages nationwide"
+      },
+      "radar_provider_outages": {
+        "name": "Internet outages at provider"
+      },
+      "radar_country_traffic_change": {
+        "name": "HTTP traffic vs last week"
+      },
+      "radar_provider_traffic_change": {
+        "name": "Provider traffic vs last week"
       },
       "response_time": {
         "name": "Response time"

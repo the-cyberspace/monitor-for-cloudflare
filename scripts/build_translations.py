@@ -120,6 +120,26 @@ SENSORS = {
     "pages": ("Pages projects", "Pages-projecten", None),
     "platform_status": ("Platform status", "Platformstatus", INDICATOR_STATES),
     "component": ("{component}", "{component}", COMPONENT_STATES),
+    "radar_country_outages": (
+        "Internet outages nationwide",
+        "Internetstoringen landelijk",
+        None,
+    ),
+    "radar_provider_outages": (
+        "Internet outages at provider",
+        "Internetstoringen bij provider",
+        None,
+    ),
+    "radar_country_traffic_change": (
+        "HTTP traffic vs last week",
+        "HTTP-verkeer t.o.v. vorige week",
+        None,
+    ),
+    "radar_provider_traffic_change": (
+        "Provider traffic vs last week",
+        "Providerverkeer t.o.v. vorige week",
+        None,
+    ),
     "response_time": ("Response time", "Responstijd", None),
     "status_code": ("Status code", "Statuscode", None),
     "cache_status": ("Cache status", "Cachestatus", None),
@@ -379,6 +399,11 @@ def build(lang: int) -> dict:
                         "status_components": "Status page components"
                         if en
                         else "Onderdelen van de statuspagina",
+                        "radar_interval": "Radar interval" if en else "Interval Radar",
+                        "radar_location": "Radar country" if en else "Land voor Radar",
+                        "radar_asn": "Provider network (ASN)"
+                        if en
+                        else "Netwerk van de provider (ASN)",
                         "fast_threshold": "Fast below" if en else "Snel onder",
                         "slow_threshold": "Slow from" if en else "Traag vanaf",
                     },
@@ -395,6 +420,15 @@ def build(lang: int) -> dict:
                         "status_components": "One sensor per component, for example the Amsterdam data center."
                         if en
                         else "Eén sensor per onderdeel, bijvoorbeeld het datacenter in Amsterdam.",
+                        "radar_interval": "Internet outages and traffic trends from Cloudflare Radar (about 7 API requests). Needs Account → Radar → Read on the token."
+                        if en
+                        else "Internetstoringen en verkeerstrends van Cloudflare Radar (ongeveer 7 API-verzoeken). De token heeft Account → Radar → Lezen nodig.",
+                        "radar_location": "Two-letter country code, for example NL. Empty: the country of Home Assistant."
+                        if en
+                        else "Landcode van twee letters, bijvoorbeeld NL. Leeg: het land van Home Assistant.",
+                        "radar_asn": "0 finds the provider from the public IP address of this network once a day."
+                        if en
+                        else "Bij 0 wordt de provider één keer per dag bepaald via het publieke IP-adres van dit netwerk.",
                         "fast_threshold": "Average response time that counts as fast."
                         if en
                         else "Gemiddelde responstijd die als snel telt.",
@@ -413,6 +447,7 @@ def build(lang: int) -> dict:
         "device": {
             "account": {"name": "{title} account"},
             "platform": {"name": "Cloudflare status" if en else "Cloudflare-status"},
+            "radar": {"name": "Cloudflare Radar"},
             "site": {"name": "{name} website"},
         },
         "entity": {

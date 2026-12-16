@@ -44,6 +44,7 @@ Create a token at **My Profile → API Tokens → Create Token → Custom token*
 | Account → Turnstile → Read | optional: Turnstile widget count |
 | Account → Workers Scripts → Read | optional: Workers count |
 | Account → Cloudflare Pages → Read | optional: Pages projects and their latest deployment |
+| Account → Radar → Read | optional: Cloudflare Radar internet outages and traffic trends |
 
 Zone resources can be limited to specific zones. The setup only stores the token; it is redacted in diagnostics.
 When a required zone permission is missing a repair issue lists it; optional ones are listed in the attributes of
@@ -51,7 +52,8 @@ the *Token expiry* sensor and in diagnostics. After changing the token, use **Re
 
 ## What you get
 
-One device per zone, one for the token/account, one for the status page and one per monitored website.
+One device per zone, one for the token/account, one for the status page, one for Cloudflare Radar and one per
+monitored website.
 
 **Zone** (every 10 minutes): zone status, plan, zone problem (not active / paused, with name servers), DNSSEC,
 SSL mode, minimum TLS version, Always use HTTPS, DNS records (total, proxied, DNS-only, per type), edge certificate
@@ -72,6 +74,13 @@ when the token allows it.
 **Cloudflare status page** (every 5 minutes, no token): overall indicator, open incident, maintenance in progress,
 and one sensor per chosen component (default: Amsterdam data center, Europe, API, Dashboard).
 
+**Cloudflare Radar** (every 30 minutes, about 7 requests): internet outages nationwide and at your provider (number
+of active outages; outages and traffic anomalies of the last 7 days and the latest outage as attributes), HTTP
+traffic in the country and traffic of your provider compared with the same hour a week earlier (%). The country is
+the one of Home Assistant unless set in the options. The provider (ASN) is set in the options, or found once a day
+from the public IP address of this network (via Cloudflare's own `cdn-cgi/trace`; the IP is not stored). Radar's
+country filter skips outages of a single network, so the worldwide outage list is filtered locally.
+
 **Websites** (subentries; every minute by default): online (connectivity, offline only after *n* failed checks in
 a row, default 2), response time, status code, `cf-cache-status`, data center from `cf-ray`, uptime 24h/7d/30d
 (daily uptime as attribute), average, p95, fastest and slowest response time over 24 hours, speed rating (fast /
@@ -91,7 +100,7 @@ History is kept locally (24 hours of checks, 30 days of hourly buckets, 90 days 
 
 Cloudflare allows 1200 API requests per 5 minutes per user. With the defaults one zone costs about 5 REST requests
 every 10 minutes and 2 GraphQL queries every 15 minutes. All intervals are in the options. The status page is read
-from the public Statuspage API of cloudflarestatus.com. Website checks are plain GET requests from Home Assistant
+from the public Statuspage API of cloudflarestatus.com. Radar costs about 7 requests per poll. Website checks are plain GET requests from Home Assistant
 with a neutral User-Agent; they count as traffic in your own analytics. Nothing is sent anywhere else.
 
 ## Free plan notes
@@ -111,6 +120,12 @@ it the certificate is read from a TLS handshake with the zone apex.
 
 Delete the entry in **Settings → Devices & services**. The stored website history is removed with it. Then remove
 the `custom_components/monitor_for_cloudflare` folder.
+
+## Cloudflare Radar data
+
+Data from the Radar API is published by Cloudflare under
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): it may be shared with attribution and not
+used commercially. The Radar sensors carry the attribution *Data: Cloudflare Radar (CC BY-NC 4.0)*.
 
 ## Trademarks
 

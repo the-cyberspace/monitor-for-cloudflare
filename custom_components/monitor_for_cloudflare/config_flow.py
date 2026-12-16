@@ -49,6 +49,9 @@ from .const import (
     CONF_FOLLOW_REDIRECTS,
     CONF_KEYWORD,
     CONF_MONITOR_ZONES,
+    CONF_RADAR_ASN,
+    CONF_RADAR_INTERVAL,
+    CONF_RADAR_LOCATION,
     CONF_SLOW_MS,
     CONF_STATUS_COMPONENTS,
     CONF_STATUS_INTERVAL,
@@ -60,6 +63,7 @@ from .const import (
     DEFAULT_EXPECTED_STATUS,
     DEFAULT_FAILURE_THRESHOLD,
     DEFAULT_FAST_MS,
+    DEFAULT_RADAR_INTERVAL,
     DEFAULT_SLOW_MS,
     DEFAULT_STATUS_COMPONENTS,
     DEFAULT_STATUS_INTERVAL,
@@ -227,6 +231,9 @@ class MonitorOptionsFlow(OptionsFlow):
             if user_input[CONF_FAST_MS] >= user_input[CONF_SLOW_MS]:
                 errors[CONF_SLOW_MS] = "slow_below_fast"
             else:
+                location = str(user_input.get(CONF_RADAR_LOCATION) or "").strip()
+                user_input[CONF_RADAR_LOCATION] = location.upper()
+                user_input[CONF_RADAR_ASN] = int(user_input.get(CONF_RADAR_ASN) or 0)
                 return self.async_create_entry(data=user_input)
         options = self.config_entry.options
         components = list(DEFAULT_STATUS_COMPONENTS)
@@ -269,6 +276,19 @@ class MonitorOptionsFlow(OptionsFlow):
                         custom_value=True,
                     )
                 ),
+                probatio.Required(
+                    CONF_RADAR_INTERVAL,
+                    default=options.get(CONF_RADAR_INTERVAL, DEFAULT_RADAR_INTERVAL),
+                ): _number(15, 240, unit="min"),
+                probatio.Optional(
+                    CONF_RADAR_LOCATION,
+                    description={
+                        "suggested_value": options.get(CONF_RADAR_LOCATION, "")
+                    },
+                ): TextSelector(),
+                probatio.Required(
+                    CONF_RADAR_ASN, default=options.get(CONF_RADAR_ASN, 0)
+                ): _number(0, 4294967295),
                 probatio.Required(
                     CONF_FAST_MS, default=options.get(CONF_FAST_MS, DEFAULT_FAST_MS)
                 ): _number(50, 10000, 50, "ms"),

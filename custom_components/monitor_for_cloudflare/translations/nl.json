@@ -117,6 +117,9 @@
           "analytics_interval": "Interval statistieken",
           "status_interval": "Interval statuspagina",
           "status_components": "Onderdelen van de statuspagina",
+          "radar_interval": "Interval Radar",
+          "radar_location": "Land voor Radar",
+          "radar_asn": "Netwerk van de provider (ASN)",
           "fast_threshold": "Snel onder",
           "slow_threshold": "Traag vanaf"
         },
@@ -125,6 +128,9 @@
           "analytics_interval": "Verkeer en firewallmeldingen (2 GraphQL-query's per zone).",
           "status_interval": "De openbare statuspagina; geen token nodig.",
           "status_components": "Eén sensor per onderdeel, bijvoorbeeld het datacenter in Amsterdam.",
+          "radar_interval": "Internetstoringen en verkeerstrends van Cloudflare Radar (ongeveer 7 API-verzoeken). De token heeft Account → Radar → Lezen nodig.",
+          "radar_location": "Landcode van twee letters, bijvoorbeeld NL. Leeg: het land van Home Assistant.",
+          "radar_asn": "Bij 0 wordt de provider één keer per dag bepaald via het publieke IP-adres van dit netwerk.",
           "fast_threshold": "Gemiddelde responstijd die als snel telt.",
           "slow_threshold": "Gemiddelde responstijd die als traag telt."
         }
@@ -140,6 +146,9 @@
     },
     "platform": {
       "name": "Cloudflare-status"
+    },
+    "radar": {
+      "name": "Cloudflare Radar"
     },
     "site": {
       "name": "{name} website"
@@ -284,6 +293,18 @@
           "major_outage": "Grote storing",
           "under_maintenance": "Onderhoud"
         }
+      },
+      "radar_country_outages": {
+        "name": "Internetstoringen landelijk"
+      },
+      "radar_provider_outages": {
+        "name": "Internetstoringen bij provider"
+      },
+      "radar_country_traffic_change": {
+        "name": "HTTP-verkeer t.o.v. vorige week"
+      },
+      "radar_provider_traffic_change": {
+        "name": "Providerverkeer t.o.v. vorige week"
       },
       "response_time": {
         "name": "Responstijd"

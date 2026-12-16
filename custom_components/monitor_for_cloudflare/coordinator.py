@@ -1,12 +1,13 @@
 """Data update coordinators for Monitor for Cloudflare.
 
-Four coordinators run on their own interval so the Cloudflare API limit
+Five coordinators run on their own interval so the Cloudflare API limit
 (1200 requests per 5 minutes) is never close:
 
 * ``AccountCoordinator``: token, zones, settings, DNSSEC, DNS records,
   certificates and the optional account features (default every 10 min).
 * ``AnalyticsCoordinator``: GraphQL traffic and firewall events (15 min).
 * ``StatusCoordinator``: the public status page (5 min, no token).
+* ``RadarCoordinator``: Cloudflare Radar outages and traffic trends (30 min).
 * ``SiteCoordinator``: one per monitored website (default every minute).
 """
 
@@ -40,6 +41,7 @@ from .api import (
     CloudflarePermissionError,
     StatusPageError,
     async_check_site,
+    async_public_ip,
     async_status_summary,
     async_tls_certificate,
     certificate_from_packs,
@@ -58,6 +60,9 @@ from .const import (
     CONF_FAST_MS,
     CONF_FOLLOW_REDIRECTS,
     CONF_KEYWORD,
+    CONF_RADAR_ASN,
+    CONF_RADAR_INTERVAL,
+    CONF_RADAR_LOCATION,
     CONF_SLOW_MS,
     CONF_STATUS_INTERVAL,
     CONF_TIMEOUT,
@@ -68,6 +73,7 @@ from .const import (
     DEFAULT_EXPECTED_STATUS,
     DEFAULT_FAILURE_THRESHOLD,
     DEFAULT_FAST_MS,
+    DEFAULT_RADAR_INTERVAL,
     DEFAULT_SLOW_MS,
     DEFAULT_STATUS_INTERVAL,
     DEFAULT_TIMEOUT,
@@ -81,6 +87,9 @@ from .const import (
     MAX_OUTAGES,
     OUTAGE_WINDOW,
     PERMISSION_NAMES,
+    RADAR_ASN_REFRESH,
+    RADAR_MAX_ITEMS,
+    RADAR_RECENT,
     REQUIRED_ZONE_PERMISSIONS,
     SAMPLE_WINDOW,
     STORAGE_VERSION,
@@ -100,6 +109,7 @@ class MonitorRuntime:
     account: AccountCoordinator
     analytics: AnalyticsCoordinator
     status: StatusCoordinator
+    radar: RadarCoordinator
     sites: dict[str, SiteCoordinator] = field(default_factory=dict)
 
 
@@ -738,6 +748,300 @@ class StatusCoordinator(DataUpdateCoordinator[StatusData]):
                 for c in raw.get("components") or []
             },
         )
+
+
+# --------------------------------------------------------------------------
+# Cloudflare Radar
+# --------------------------------------------------------------------------
+
+
+@dataclass(slots=True)
+class RadarOutages:
+    """Outage annotations and traffic anomalies of a country or network."""
+
+    active: int
+    recent: int
+    latest: dict[str, Any] | None
+    anomalies_active: int
+    anomalies_recent: int
+
+
+@dataclass(slots=True)
+class RadarTrend:
+    """Traffic in the last complete hour compared with a week before."""
+
+    change: float
+    measured_at: str
+    compared_with: str
+
+
+@dataclass(slots=True)
+class RadarData:
+    """Result of one Radar poll; a part is None when it is not available."""
+
+    location: str | None = None
+    asn: int | None = None
+    asn_name: str | None = None
+    country_outages: RadarOutages | None = None
+    provider_outages: RadarOutages | None = None
+    country_traffic: RadarTrend | None = None
+    provider_traffic: RadarTrend | None = None
+
+
+def _is_active(item: dict[str, Any], now: datetime) -> bool:
+    end = parse_time(item.get("endDate"))
+    return end is None or end > now
+
+
+def _codes(*details: Any) -> set[str]:
+    codes: set[str] = set()
+    for detail in details:
+        for item in detail if isinstance(detail, list) else [detail]:
+            if not isinstance(item, dict):
+                continue
+            code = item.get("code") or (item.get("location") or {}).get("code")
+            if code:
+                codes.add(str(code).upper())
+    return codes
+
+
+def in_location(item: dict[str, Any], location: str) -> bool:
+    """Whether an outage or anomaly concerns a country.
+
+    Radar's location filter skips outages of a single network (ASN) in that
+    country, so the worldwide list is filtered here instead.
+    """
+    codes = {str(c).upper() for c in item.get("locations") or []}
+    codes |= {
+        str(e.get("entityLocation")).upper()
+        for e in item.get("entities") or []
+        if e.get("entityLocation")
+    }
+    codes |= _codes(
+        item.get("locationsDetails"),
+        item.get("asnsDetails"),
+        item.get("locationDetails"),
+        item.get("asnDetails"),
+    )
+    return location.upper() in codes
+
+
+def short_annotation(item: dict[str, Any]) -> dict[str, Any]:
+    """Return the few fields of an outage annotation that fit in an attribute."""
+    outage = item.get("outage") or {}
+    return {
+        "description": str(item.get("description") or "")[:255] or None,
+        "start": item.get("startDate"),
+        "end": item.get("endDate"),
+        "cause": outage.get("outageCause"),
+        "type": outage.get("outageType"),
+        "scope": item.get("scope"),
+        "url": item.get("linkedUrl"),
+    }
+
+
+def parse_outages(
+    annotations: list[dict[str, Any]],
+    anomalies: list[dict[str, Any]],
+    now: datetime,
+) -> RadarOutages:
+    """Count active and recent outages and pick the latest one."""
+    # False positives of the automatic anomaly detection are left out.
+    anomalies = [a for a in anomalies if a.get("status") != "FP"]
+    latest = max(
+        annotations,
+        key=lambda a: (
+            parse_time(a.get("startDate")) or datetime.min.replace(tzinfo=UTC)
+        ),
+        default=None,
+    )
+    return RadarOutages(
+        active=sum(1 for a in annotations if _is_active(a, now)),
+        recent=len(annotations),
+        latest=short_annotation(latest) if latest else None,
+        anomalies_active=sum(1 for a in anomalies if _is_active(a, now)),
+        anomalies_recent=len(anomalies),
+    )
+
+
+def parse_trend(result: dict[str, Any]) -> RadarTrend | None:
+    """Compare the last complete hour with the same hour a week earlier.
+
+    Radar normalises a series to its maximum, so the ratio of two points of
+    the same series is the real ratio of the traffic.
+    """
+    serie = result.get("serie_0") or {}
+    meta = result.get("meta") or {}
+    updated = parse_time(meta.get("lastUpdated"))
+    points: dict[datetime, float] = {}
+    for stamp, value in zip(
+        serie.get("timestamps") or [], serie.get("values") or [], strict=False
+    ):
+        when = parse_time(stamp)
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        # Skip an hour that is not complete yet: it would look like a dip.
+        if when is None or (updated and when + timedelta(hours=1) > updated):
+            continue
+        points[when] = number
+    if not points:
+        return None
+    last = max(points)
+    before = points.get(last - timedelta(days=7))
+    if not before:
+        return None
+    return RadarTrend(
+        change=round((points[last] / before - 1) * 100, 1),
+        measured_at=last.isoformat(),
+        compared_with=(last - timedelta(days=7)).isoformat(),
+    )
+
+
+class RadarCoordinator(DataUpdateCoordinator[RadarData]):
+    """Cloudflare Radar: internet outages and traffic of the country and provider.
+
+    About 7 requests per poll (default every 30 minutes). Each part fails on its
+    own; a failed part keeps its previous value.
+    """
+
+    config_entry: MonitorConfigEntry
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: MonitorConfigEntry,
+        client: CloudflareClient,
+        session: aiohttp.ClientSession,
+        user_agent: str,
+    ) -> None:
+        """Initialise the coordinator."""
+        minutes = entry.options.get(CONF_RADAR_INTERVAL, DEFAULT_RADAR_INTERVAL)
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN} radar",
+            update_interval=timedelta(minutes=minutes),
+        )
+        self.client = client
+        self._session = session
+        self._user_agent = user_agent
+        location = str(entry.options.get(CONF_RADAR_LOCATION) or "").strip()
+        self.location: str | None = (
+            location or hass.config.country or ""
+        ).upper() or None
+        self.configured_asn = int(entry.options.get(CONF_RADAR_ASN) or 0)
+        self._asn: tuple[int, str | None] | None = None
+        self._asn_checked: datetime | None = None
+
+    async def _async_resolve_asn(self, now: datetime) -> tuple[int, str | None] | None:
+        """Return the provider network: from the options or the public IP."""
+        if self._asn is not None and (
+            self.configured_asn
+            or (self._asn_checked and now - self._asn_checked < RADAR_ASN_REFRESH)
+        ):
+            return self._asn
+        if self.configured_asn:
+            result = await self.client.async_radar(
+                f"/entities/asns/{self.configured_asn}", {}
+            )
+            name = (result.get("asn") or {}).get("name")
+            self._asn = (self.configured_asn, str(name) if name else None)
+        else:
+            ip = await async_public_ip(self._session, self._user_agent)
+            result = await self.client.async_radar("/entities/ip", {"ip": ip})
+            info = result.get("ip") or {}
+            if not str(info.get("asn") or "").isdigit():
+                return self._asn
+            name = info.get("asnOrgName") or info.get("asnName")
+            self._asn = (int(info["asn"]), str(name) if name else None)
+        self._asn_checked = now
+        return self._asn
+
+    async def _async_outages(
+        self, now: datetime, *, location: str | None = None, asn: int | None = None
+    ) -> RadarOutages:
+        query = {"dateRange": RADAR_RECENT, "limit": str(RADAR_MAX_ITEMS)}
+        if asn is not None:
+            query["asn"] = str(asn)
+        outages = list(
+            (await self.client.async_radar("/annotations/outages", query)).get(
+                "annotations"
+            )
+            or []
+        )
+        anomalies = list(
+            (await self.client.async_radar("/traffic_anomalies", query)).get(
+                "trafficAnomalies"
+            )
+            or []
+        )
+        if location:
+            outages = [a for a in outages if in_location(a, location)]
+            anomalies = [a for a in anomalies if in_location(a, location)]
+        return parse_outages(outages, anomalies, now)
+
+    async def _async_trend(self, path: str, scope: dict[str, str]) -> RadarTrend | None:
+        result = await self.client.async_radar(
+            path, {**scope, "dateRange": "8d", "aggInterval": "1h"}
+        )
+        return parse_trend(result)
+
+    async def _async_update_data(self) -> RadarData:
+        now = dt_util.utcnow()
+        old = self.data or RadarData()
+        data = RadarData(location=self.location)
+        failures: list[str] = []
+        attempts = 0
+
+        async def part(name: str, call: Any, previous: Any) -> Any:
+            nonlocal attempts
+            attempts += 1
+            try:
+                return await call
+            except (CloudflareAuthError, CloudflarePermissionError):
+                raise
+            except CloudflareError as err:
+                _LOGGER.debug("Radar %s failed: %s", name, err)
+                failures.append(f"{name}: {err}")
+                return previous
+
+        try:
+            if self.location:
+                data.country_outages = await part(
+                    "outages",
+                    self._async_outages(now, location=self.location),
+                    old.country_outages,
+                )
+                data.country_traffic = await part(
+                    "http traffic",
+                    self._async_trend("/http/timeseries", {"location": self.location}),
+                    old.country_traffic,
+                )
+            asn = await part("provider", self._async_resolve_asn(now), self._asn)
+            if asn is not None:
+                data.asn, data.asn_name = asn
+                data.provider_outages = await part(
+                    "provider outages",
+                    self._async_outages(now, asn=asn[0]),
+                    old.provider_outages,
+                )
+                data.provider_traffic = await part(
+                    "provider traffic",
+                    self._async_trend("/netflows/timeseries", {"asn": str(asn[0])}),
+                    old.provider_traffic,
+                )
+        except CloudflarePermissionError as err:
+            raise UpdateFailed(
+                f"Radar needs the token permission Account → Radar → Read: {err}"
+            ) from err
+        except CloudflareAuthError as err:
+            raise UpdateFailed(f"Radar: {err}") from err
+        if attempts and len(failures) == attempts:
+            raise UpdateFailed(f"Radar: {'; '.join(failures)}")
+        return data
 
 
 # --------------------------------------------------------------------------

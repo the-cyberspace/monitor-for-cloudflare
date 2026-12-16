@@ -29,12 +29,17 @@ from .const import (
     CONF_STATUS_COMPONENTS,
     DEFAULT_STATUS_COMPONENTS,
     PERM_ZONE_SETTINGS_EDIT,
+    RADAR_ATTRIBUTION,
 )
 from .coordinator import (
     AccountCoordinator,
     AnalyticsCoordinator,
     FirewallData,
     MonitorConfigEntry,
+    RadarCoordinator,
+    RadarData,
+    RadarOutages,
+    RadarTrend,
     SiteCoordinator,
     SiteData,
     StatusCoordinator,
@@ -47,6 +52,7 @@ from .entity import (
     ZoneEntity,
     account_device,
     platform_device,
+    radar_device,
 )
 
 PARALLEL_UPDATES = 0
@@ -612,6 +618,120 @@ class ComponentSensor(MonitorEntity[StatusCoordinator], SensorEntity):
 
 
 # --------------------------------------------------------------------------
+# Cloudflare Radar
+# --------------------------------------------------------------------------
+
+
+def _radar_outage_attrs(part: RadarOutages) -> dict[str, Any]:
+    return {
+        "outages_7d": part.recent,
+        "latest_outage": part.latest,
+        "traffic_anomalies_active": part.anomalies_active,
+        "traffic_anomalies_7d": part.anomalies_recent,
+    }
+
+
+@dataclass(frozen=True, kw_only=True)
+class RadarSensorDescription(SensorEntityDescription):
+    """A Radar sensor: which part of the data and how to show it."""
+
+    part_fn: Callable[[RadarData], RadarOutages | RadarTrend | None]
+    value_fn: Callable[[Any], float | int | None]
+    attrs_fn: Callable[[RadarData, Any], dict[str, Any]]
+
+
+RADAR_SENSORS: tuple[RadarSensorDescription, ...] = (
+    RadarSensorDescription(
+        key="radar_country_outages",
+        state_class=SensorStateClass.MEASUREMENT,
+        part_fn=lambda d: d.country_outages,
+        value_fn=lambda p: p.active,
+        attrs_fn=lambda d, p: {"location": d.location, **_radar_outage_attrs(p)},
+    ),
+    RadarSensorDescription(
+        key="radar_provider_outages",
+        state_class=SensorStateClass.MEASUREMENT,
+        part_fn=lambda d: d.provider_outages,
+        value_fn=lambda p: p.active,
+        attrs_fn=lambda d, p: {
+            "asn": d.asn,
+            "asn_name": d.asn_name,
+            **_radar_outage_attrs(p),
+        },
+    ),
+    RadarSensorDescription(
+        key="radar_country_traffic_change",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        part_fn=lambda d: d.country_traffic,
+        value_fn=lambda p: p.change,
+        attrs_fn=lambda d, p: {
+            "location": d.location,
+            "measured_at": p.measured_at,
+            "compared_with": p.compared_with,
+        },
+    ),
+    RadarSensorDescription(
+        key="radar_provider_traffic_change",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        part_fn=lambda d: d.provider_traffic,
+        value_fn=lambda p: p.change,
+        attrs_fn=lambda d, p: {
+            "asn": d.asn,
+            "asn_name": d.asn_name,
+            "measured_at": p.measured_at,
+            "compared_with": p.compared_with,
+        },
+    ),
+)
+
+
+class RadarSensor(MonitorEntity[RadarCoordinator], SensorEntity):
+    """Internet outages and traffic trends from Cloudflare Radar."""
+
+    _attr_attribution = RADAR_ATTRIBUTION
+    entity_description: RadarSensorDescription
+
+    def __init__(
+        self, coordinator: RadarCoordinator, description: RadarSensorDescription
+    ) -> None:
+        """Initialise the sensor."""
+        super().__init__(coordinator)
+        entry = coordinator.config_entry
+        self.entity_description = description
+        self._attr_translation_key = description.key
+        self._attr_unique_id = f"{entry.entry_id}_{description.key}"
+        self._attr_device_info = radar_device(entry)
+
+    @property
+    def _part(self) -> RadarOutages | RadarTrend | None:
+        data = self.coordinator.data
+        return None if data is None else self.entity_description.part_fn(data)
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while this part of Radar has no data."""
+        return super().available and self._part is not None
+
+    @property
+    def native_value(self) -> float | int | None:
+        """Return the number of active outages or the traffic change."""
+        part = self._part
+        return None if part is None else self.entity_description.value_fn(part)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the scope and the latest outage (kept small)."""
+        part = self._part
+        if part is None:
+            return None
+        return self.entity_description.attrs_fn(self.coordinator.data, part)
+
+
+# --------------------------------------------------------------------------
 # Websites
 # --------------------------------------------------------------------------
 
@@ -791,6 +911,7 @@ async def async_setup_entry(
         ComponentSensor(runtime.status, name)
         for name in entry.options.get(CONF_STATUS_COMPONENTS, DEFAULT_STATUS_COMPONENTS)
     )
+    entities.extend(RadarSensor(runtime.radar, d) for d in RADAR_SENSORS)
     async_add_entities(entities)
     for subentry_id, site in runtime.sites.items():
         async_add_entities(
