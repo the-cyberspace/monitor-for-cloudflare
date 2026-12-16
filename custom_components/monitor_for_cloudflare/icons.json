@@ -1,0 +1,244 @@
+{
+  "entity": {
+    "sensor": {
+      "zone_status": {
+        "default": "mdi:web-check",
+        "state": {
+          "active": "mdi:web-check",
+          "pending": "mdi:web-clock"
+        }
+      },
+      "plan": {
+        "default": "mdi:tag-outline"
+      },
+      "dnssec": {
+        "default": "mdi:shield-key-outline"
+      },
+      "ssl_mode": {
+        "default": "mdi:lock-outline"
+      },
+      "min_tls_version": {
+        "default": "mdi:lock-check-outline"
+      },
+      "security_level": {
+        "default": "mdi:shield-half-full"
+      },
+      "dns_records": {
+        "default": "mdi:dns-outline"
+      },
+      "dns_records_proxied": {
+        "default": "mdi:cloud-lock-outline"
+      },
+      "dns_records_dns_only": {
+        "default": "mdi:dns"
+      },
+      "certificate_expiry": {
+        "default": "mdi:certificate-outline"
+      },
+      "requests_24h": {
+        "default": "mdi:swap-vertical"
+      },
+      "requests_last_hour": {
+        "default": "mdi:swap-vertical"
+      },
+      "cached_requests_24h": {
+        "default": "mdi:cached"
+      },
+      "bandwidth_24h": {
+        "default": "mdi:transfer"
+      },
+      "cached_bandwidth_24h": {
+        "default": "mdi:cached"
+      },
+      "threats_24h": {
+        "default": "mdi:shield-alert-outline"
+      },
+      "page_views_24h": {
+        "default": "mdi:file-eye-outline"
+      },
+      "unique_visitors_today": {
+        "default": "mdi:account-multiple-outline"
+      },
+      "client_errors_24h": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "server_errors_24h": {
+        "default": "mdi:server-off"
+      },
+      "encrypted_requests_24h": {
+        "default": "mdi:lock"
+      },
+      "firewall_blocked_24h": {
+        "default": "mdi:wall-fire"
+      },
+      "firewall_challenged_24h": {
+        "default": "mdi:account-question-outline"
+      },
+      "last_firewall_event": {
+        "default": "mdi:wall-fire"
+      },
+      "token_expiry": {
+        "default": "mdi:key-chain-variant"
+      },
+      "tunnels": {
+        "default": "mdi:tunnel-outline"
+      },
+      "turnstile": {
+        "default": "mdi:robot-confused-outline"
+      },
+      "workers": {
+        "default": "mdi:cog-transfer-outline"
+      },
+      "pages": {
+        "default": "mdi:file-document-multiple-outline"
+      },
+      "platform_status": {
+        "default": "mdi:list-status",
+        "state": {
+          "none": "mdi:check-circle-outline",
+          "minor": "mdi:alert-outline",
+          "major": "mdi:alert",
+          "critical": "mdi:alert-octagon",
+          "maintenance": "mdi:wrench-clock"
+        }
+      },
+      "component": {
+        "default": "mdi:server-network",
+        "state": {
+          "operational": "mdi:check-circle-outline",
+          "degraded_performance": "mdi:alert-outline",
+          "partial_outage": "mdi:alert",
+          "major_outage": "mdi:alert-octagon",
+          "under_maintenance": "mdi:wrench-clock"
+        }
+      },
+      "response_time": {
+        "default": "mdi:timer-outline"
+      },
+      "status_code": {
+        "default": "mdi:numeric"
+      },
+      "cache_status": {
+        "default": "mdi:cached"
+      },
+      "data_center": {
+        "default": "mdi:map-marker-radius-outline"
+      },
+      "uptime_24h": {
+        "default": "mdi:chart-timeline-variant"
+      },
+      "uptime_7d": {
+        "default": "mdi:chart-timeline-variant"
+      },
+      "uptime_30d": {
+        "default": "mdi:chart-timeline-variant"
+      },
+      "response_time_average": {
+        "default": "mdi:timer-sand"
+      },
+      "response_time_p95": {
+        "default": "mdi:timer-sand-complete"
+      },
+      "response_time_fastest": {
+        "default": "mdi:speedometer"
+      },
+      "response_time_slowest": {
+        "default": "mdi:speedometer-slow"
+      },
+      "last_outage": {
+        "default": "mdi:web-off"
+      },
+      "speed": {
+        "default": "mdi:speedometer-medium",
+        "state": {
+          "fast": "mdi:speedometer",
+          "moderate": "mdi:speedometer-medium",
+          "slow": "mdi:speedometer-slow"
+        }
+      }
+    },
+    "binary_sensor": {
+      "zone_problem": {
+        "default": "mdi:web-check",
+        "state": {
+          "on": "mdi:web-remove"
+        }
+      },
+      "always_use_https": {
+        "default": "mdi:lock-off-outline",
+        "state": {
+          "on": "mdi:lock-outline"
+        }
+      },
+      "development_mode": {
+        "default": "mdi:code-braces",
+        "state": {
+          "on": "mdi:code-braces-box"
+        }
+      },
+      "tunnel_problem": {
+        "default": "mdi:tunnel-outline",
+        "state": {
+          "on": "mdi:tunnel"
+        }
+      },
+      "incident": {
+        "default": "mdi:cloud-check-outline",
+        "state": {
+          "on": "mdi:cloud-alert"
+        }
+      },
+      "maintenance": {
+        "default": "mdi:wrench-outline",
+        "state": {
+          "on": "mdi:wrench-clock"
+        }
+      },
+      "online": {
+        "default": "mdi:web",
+        "state": {
+          "off": "mdi:web-off"
+        }
+      }
+    },
+    "switch": {
+      "development_mode": {
+        "default": "mdi:code-braces",
+        "state": {
+          "on": "mdi:code-braces-box"
+        }
+      },
+      "monitoring": {
+        "default": "mdi:eye-outline",
+        "state": {
+          "off": "mdi:eye-off-outline"
+        }
+      }
+    },
+    "select": {
+      "security_level": {
+        "default": "mdi:shield-half-full",
+        "state": {
+          "under_attack": "mdi:shield-alert",
+          "off": "mdi:shield-off-outline"
+        }
+      }
+    },
+    "button": {
+      "purge_cache": {
+        "default": "mdi:broom"
+      }
+    },
+    "event": {
+      "dns_change": {
+        "default": "mdi:dns-outline"
+      },
+      "firewall": {
+        "default": "mdi:wall-fire"
+      },
+      "outage": {
+        "default": "mdi:web-off"
+      }
+    }
+  }
+}

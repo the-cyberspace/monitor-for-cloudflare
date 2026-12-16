@@ -1,0 +1,437 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Monitor for Cloudflare",
+        "description": "Maak in het Cloudflare-dashboard (My Profile → API Tokens) een API-token met minimaal Zone → Zone → Read, Zone → Zone Settings → Read, Zone → DNS → Read en Zone → Analytics → Read. Optioneel: Zone Settings → Edit (ontwikkelmodus, beveiligingsniveau), Cache Purge (knop cache legen), SSL and Certificates → Read en de accountrechten Cloudflare Tunnel, Turnstile, Workers Scripts en Cloudflare Pages → Read.",
+        "data": {
+          "api_token": "API-token",
+          "monitor_zone_sites": "Ook de websites van de zones controleren"
+        },
+        "data_description": {
+          "api_token": "Wordt alleen in Home Assistant bewaard en niet meer getoond.",
+          "monitor_zone_sites": "Voegt per actieve zone een websitecheck toe voor de homepage. Later kun je meer sites toevoegen."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nieuwe API-token",
+        "description": "De API-token van {title} werkt niet meer. Vul een nieuwe in.",
+        "data": {
+          "api_token": "API-token"
+        },
+        "data_description": {
+          "api_token": "Wordt alleen in Home Assistant bewaard en niet meer getoond."
+        }
+      },
+      "reconfigure": {
+        "title": "API-token vervangen",
+        "description": "Vul een nieuwe API-token in voor {title}, bijvoorbeeld een met meer rechten.",
+        "data": {
+          "api_token": "API-token"
+        },
+        "data_description": {
+          "api_token": "Wordt alleen in Home Assistant bewaard en niet meer getoond."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "De API-token is ongeldig of niet actief.",
+      "cannot_connect": "De Cloudflare-API is niet bereikbaar.",
+      "no_zones": "De token kan geen enkele zone lezen (nodig: Zone → Zone → Read)."
+    },
+    "abort": {
+      "already_configured": "Deze API-token is al ingesteld.",
+      "reauth_successful": "De API-token is bijgewerkt.",
+      "reconfigure_successful": "De API-token is vervangen."
+    }
+  },
+  "config_subentries": {
+    "site": {
+      "entry_type": "Website",
+      "initiate_flow": {
+        "user": "Website toevoegen"
+      },
+      "step": {
+        "user": {
+          "title": "Website toevoegen",
+          "description": "Controleert het adres vanuit Home Assistant: online, responstijd, statuscode en de cacheheaders van Cloudflare.",
+          "data": {
+            "name": "Naam",
+            "url": "Adres",
+            "keyword": "Trefwoord",
+            "expected_status": "Verwachte statuscodes",
+            "timeout": "Time-out",
+            "failure_threshold": "Storing na mislukte checks",
+            "check_interval": "Controle-interval",
+            "follow_redirects": "Doorverwijzingen volgen"
+          },
+          "data_description": {
+            "name": "Wordt de apparaatnaam. Leeg: de hostnaam.",
+            "url": "Het volledige adres inclusief http of https.",
+            "keyword": "Optionele tekst die in de pagina moet staan.",
+            "expected_status": "Met komma's, reeksen mogen: 200, 301-302.",
+            "timeout": "Een check die langer duurt, mislukt.",
+            "failure_threshold": "Aantal mislukte checks op rij voordat de site als offline telt.",
+            "check_interval": "Seconden tussen twee checks.",
+            "follow_redirects": "Beoordeel de eindpagina na doorverwijzingen."
+          }
+        },
+        "reconfigure": {
+          "title": "Website wijzigen",
+          "data": {
+            "url": "Adres",
+            "keyword": "Trefwoord",
+            "expected_status": "Verwachte statuscodes",
+            "timeout": "Time-out",
+            "failure_threshold": "Storing na mislukte checks",
+            "check_interval": "Controle-interval",
+            "follow_redirects": "Doorverwijzingen volgen"
+          },
+          "data_description": {
+            "url": "Het volledige adres inclusief http of https.",
+            "keyword": "Optionele tekst die in de pagina moet staan.",
+            "expected_status": "Met komma's, reeksen mogen: 200, 301-302.",
+            "timeout": "Een check die langer duurt, mislukt.",
+            "failure_threshold": "Aantal mislukte checks op rij voordat de site als offline telt.",
+            "check_interval": "Seconden tussen twee checks.",
+            "follow_redirects": "Beoordeel de eindpagina na doorverwijzingen."
+          }
+        }
+      },
+      "error": {
+        "invalid_url": "Vul een volledig adres in dat met http of https begint.",
+        "invalid_status": "Gebruik getallen met komma's, of reeksen zoals 200-299."
+      },
+      "abort": {
+        "already_configured": "Dit adres wordt al bewaakt.",
+        "reconfigure_successful": "De website is gewijzigd."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties",
+        "data": {
+          "zone_interval": "Interval zonecontrole",
+          "analytics_interval": "Interval statistieken",
+          "status_interval": "Interval statuspagina",
+          "status_components": "Onderdelen van de statuspagina",
+          "fast_threshold": "Snel onder",
+          "slow_threshold": "Traag vanaf"
+        },
+        "data_description": {
+          "zone_interval": "Token, zones, instellingen, DNS en certificaten. Ongeveer 5 API-verzoeken per zone.",
+          "analytics_interval": "Verkeer en firewallmeldingen (2 GraphQL-query's per zone).",
+          "status_interval": "De openbare statuspagina; geen token nodig.",
+          "status_components": "Eén sensor per onderdeel, bijvoorbeeld het datacenter in Amsterdam.",
+          "fast_threshold": "Gemiddelde responstijd die als snel telt.",
+          "slow_threshold": "Gemiddelde responstijd die als traag telt."
+        }
+      }
+    },
+    "error": {
+      "slow_below_fast": "'Traag vanaf' moet hoger zijn dan 'Snel onder'."
+    }
+  },
+  "device": {
+    "account": {
+      "name": "{title} account"
+    },
+    "platform": {
+      "name": "Cloudflare-status"
+    },
+    "site": {
+      "name": "{name} website"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "zone_status": {
+        "name": "Zonestatus",
+        "state": {
+          "active": "Actief",
+          "pending": "In afwachting",
+          "initializing": "Wordt ingesteld",
+          "moved": "Verhuisd",
+          "deleted": "Verwijderd",
+          "deactivated": "Gedeactiveerd",
+          "read_only": "Alleen lezen"
+        }
+      },
+      "plan": {
+        "name": "Abonnement"
+      },
+      "dnssec": {
+        "name": "DNSSEC",
+        "state": {
+          "active": "Actief",
+          "pending": "In afwachting",
+          "disabled": "Uit",
+          "pending_disabled": "Wordt uitgezet",
+          "error": "Fout"
+        }
+      },
+      "ssl_mode": {
+        "name": "SSL-modus",
+        "state": {
+          "off": "Uit",
+          "flexible": "Flexibel",
+          "full": "Volledig",
+          "strict": "Volledig (strikt)",
+          "origin_pull": "Strikt (alleen SSL naar origin)"
+        }
+      },
+      "min_tls_version": {
+        "name": "Minimale TLS-versie"
+      },
+      "security_level": {
+        "name": "Beveiligingsniveau",
+        "state": {
+          "off": "Uit",
+          "essentially_off": "Vrijwel uit",
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog",
+          "under_attack": "Onder aanval"
+        }
+      },
+      "dns_records": {
+        "name": "DNS-records"
+      },
+      "dns_records_proxied": {
+        "name": "DNS-records via proxy"
+      },
+      "dns_records_dns_only": {
+        "name": "DNS-records zonder proxy"
+      },
+      "certificate_expiry": {
+        "name": "Certificaat verloopt"
+      },
+      "requests_24h": {
+        "name": "Verzoeken (24 u)"
+      },
+      "requests_last_hour": {
+        "name": "Verzoeken (laatste uur)"
+      },
+      "cached_requests_24h": {
+        "name": "Uit cache (24 u)"
+      },
+      "bandwidth_24h": {
+        "name": "Dataverkeer (24 u)"
+      },
+      "cached_bandwidth_24h": {
+        "name": "Dataverkeer uit cache (24 u)"
+      },
+      "threats_24h": {
+        "name": "Bedreigingen (24 u)"
+      },
+      "page_views_24h": {
+        "name": "Paginaweergaven (24 u)"
+      },
+      "unique_visitors_today": {
+        "name": "Unieke bezoekers vandaag"
+      },
+      "client_errors_24h": {
+        "name": "Clientfouten 4xx (24 u)"
+      },
+      "server_errors_24h": {
+        "name": "Serverfouten 5xx (24 u)"
+      },
+      "encrypted_requests_24h": {
+        "name": "Versleutelde verzoeken (24 u)"
+      },
+      "firewall_blocked_24h": {
+        "name": "Firewall geblokkeerd (24 u)"
+      },
+      "firewall_challenged_24h": {
+        "name": "Firewall uitgedaagd (24 u)"
+      },
+      "last_firewall_event": {
+        "name": "Laatste firewallmelding"
+      },
+      "token_expiry": {
+        "name": "Token verloopt"
+      },
+      "tunnels": {
+        "name": "Tunnels"
+      },
+      "turnstile": {
+        "name": "Turnstile-widgets"
+      },
+      "workers": {
+        "name": "Workers"
+      },
+      "pages": {
+        "name": "Pages-projecten"
+      },
+      "platform_status": {
+        "name": "Platformstatus",
+        "state": {
+          "none": "Alles werkt",
+          "minor": "Kleine storing",
+          "major": "Grote storing",
+          "critical": "Kritieke storing",
+          "maintenance": "Onderhoud"
+        }
+      },
+      "component": {
+        "name": "{component}",
+        "state": {
+          "operational": "Werkt",
+          "degraded_performance": "Verminderde prestaties",
+          "partial_outage": "Gedeeltelijke storing",
+          "major_outage": "Grote storing",
+          "under_maintenance": "Onderhoud"
+        }
+      },
+      "response_time": {
+        "name": "Responstijd"
+      },
+      "status_code": {
+        "name": "Statuscode"
+      },
+      "cache_status": {
+        "name": "Cachestatus"
+      },
+      "data_center": {
+        "name": "Datacenter"
+      },
+      "uptime_24h": {
+        "name": "Uptime (24 u)"
+      },
+      "uptime_7d": {
+        "name": "Uptime (7 d)"
+      },
+      "uptime_30d": {
+        "name": "Uptime (30 d)"
+      },
+      "response_time_average": {
+        "name": "Gemiddelde responstijd (24 u)"
+      },
+      "response_time_p95": {
+        "name": "Responstijd p95 (24 u)"
+      },
+      "response_time_fastest": {
+        "name": "Snelste respons (24 u)"
+      },
+      "response_time_slowest": {
+        "name": "Traagste respons (24 u)"
+      },
+      "speed": {
+        "name": "Snelheid",
+        "state": {
+          "fast": "Snel",
+          "moderate": "Redelijk",
+          "slow": "Traag"
+        }
+      },
+      "last_outage": {
+        "name": "Laatste storing"
+      }
+    },
+    "binary_sensor": {
+      "zone_problem": {
+        "name": "Zoneprobleem"
+      },
+      "always_use_https": {
+        "name": "Altijd HTTPS"
+      },
+      "development_mode": {
+        "name": "Ontwikkelmodus"
+      },
+      "tunnel_problem": {
+        "name": "Tunnelprobleem"
+      },
+      "incident": {
+        "name": "Storing"
+      },
+      "maintenance": {
+        "name": "Onderhoud bezig"
+      },
+      "online": {
+        "name": "Online"
+      }
+    },
+    "switch": {
+      "development_mode": {
+        "name": "Ontwikkelmodus"
+      },
+      "monitoring": {
+        "name": "Bewaking"
+      }
+    },
+    "select": {
+      "security_level": {
+        "name": "Beveiligingsniveau",
+        "state": {
+          "off": "Uit",
+          "essentially_off": "Vrijwel uit",
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog",
+          "under_attack": "Onder aanval"
+        }
+      }
+    },
+    "button": {
+      "purge_cache": {
+        "name": "Cache legen"
+      }
+    },
+    "event": {
+      "dns_change": {
+        "name": "DNS-wijziging",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "record_added": "Record toegevoegd",
+              "record_changed": "Record gewijzigd",
+              "record_removed": "Record verwijderd"
+            }
+          }
+        }
+      },
+      "firewall": {
+        "name": "Firewall",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "block": "Geblokkeerd",
+              "challenge": "Uitgedaagd"
+            }
+          }
+        }
+      },
+      "outage": {
+        "name": "Storing",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "outage_started": "Storing begonnen",
+              "outage_ended": "Storing voorbij"
+            }
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "missing_permissions": {
+      "title": "API-token van {title} mist rechten",
+      "description": "Sommige sensoren kunnen niet worden gemaakt. Ontbreekt: {permissions}. Pas de token aan in het Cloudflare-dashboard (je kunt rechten aan een bestaande token toevoegen) en herlaad daarna de integratie."
+    },
+    "token_expiring": {
+      "title": "API-token van {title} verloopt binnenkort",
+      "description": "De token verloopt op {date}. Verleng hem in het Cloudflare-dashboard of maak een nieuwe en kies Opnieuw configureren."
+    }
+  },
+  "exceptions": {
+    "permission_denied": {
+      "message": "De API-token mag dit niet: {error}"
+    },
+    "api_error": {
+      "message": "Fout van de Cloudflare-API: {error}"
+    }
+  }
+}

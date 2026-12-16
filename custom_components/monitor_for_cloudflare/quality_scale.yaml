@@ -1,0 +1,75 @@
+# Self-assessment against the Home Assistant Integration Quality Scale
+# (https://developers.home-assistant.io/docs/core/integration-quality-scale/).
+# Custom integrations cannot claim a tier in the manifest; this file documents it.
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: The integration has no actions.
+  appropriate-polling: done  # four coordinators, 1 min to 15 min, far below the API limit
+  brands: done  # brand/icon.png, icon@2x.png + dark_ variants, no Cloudflare logo
+  common-modules: done  # coordinator.py, entity.py, helpers.py
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency: done  # no requirements beyond Home Assistant
+  docs-actions:
+    status: exempt
+    comment: The integration has no actions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  entity-event-setup: done  # event entities fire from coordinator updates
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done  # unique id = Cloudflare token id
+
+  # Silver
+  action-exceptions: done  # switch/select/button raise translated HomeAssistantError
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done  # DataUpdateCoordinator
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: A cloud service; nothing to discover.
+  discovery-update-info:
+    status: exempt
+    comment: A cloud service; nothing to discover.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: todo
+    comment: A new zone appears after reloading the entry.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done  # fastest/slowest response time
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues: done  # missing permissions, token expiring
+  stale-devices:
+    status: todo
+    comment: A removed zone keeps its device until the entry is reloaded.
+
+  # Platinum
+  async-dependency: done
+  inject-websession: done
+  strict-typing: done

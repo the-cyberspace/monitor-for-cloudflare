@@ -1,0 +1,437 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Monitor for Cloudflare",
+        "description": "Create an API token in the Cloudflare dashboard (My Profile → API Tokens) with at least Zone → Zone → Read, Zone → Zone Settings → Read, Zone → DNS → Read and Zone → Analytics → Read. Optional: Zone Settings → Edit (development mode, security level), Cache Purge (purge button), SSL and Certificates → Read, and the account permissions Cloudflare Tunnel, Turnstile, Workers Scripts and Cloudflare Pages → Read.",
+        "data": {
+          "api_token": "API token",
+          "monitor_zone_sites": "Also check the websites of the zones"
+        },
+        "data_description": {
+          "api_token": "Stored in Home Assistant only; never shown again.",
+          "monitor_zone_sites": "Adds a website check for the home page of every active zone. More sites can be added later."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New API token",
+        "description": "The API token of {title} no longer works. Enter a new one.",
+        "data": {
+          "api_token": "API token"
+        },
+        "data_description": {
+          "api_token": "Stored in Home Assistant only; never shown again."
+        }
+      },
+      "reconfigure": {
+        "title": "Replace API token",
+        "description": "Enter a new API token for {title}, for example one with more permissions.",
+        "data": {
+          "api_token": "API token"
+        },
+        "data_description": {
+          "api_token": "Stored in Home Assistant only; never shown again."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The API token is not valid or not active.",
+      "cannot_connect": "Could not reach the Cloudflare API.",
+      "no_zones": "The token cannot read any zone (needs Zone → Zone → Read)."
+    },
+    "abort": {
+      "already_configured": "This API token is already configured.",
+      "reauth_successful": "The API token was updated.",
+      "reconfigure_successful": "The API token was replaced."
+    }
+  },
+  "config_subentries": {
+    "site": {
+      "entry_type": "Website",
+      "initiate_flow": {
+        "user": "Add website"
+      },
+      "step": {
+        "user": {
+          "title": "Add website",
+          "description": "Checks the address from Home Assistant: online state, response time, status code and Cloudflare cache headers.",
+          "data": {
+            "name": "Name",
+            "url": "Address",
+            "keyword": "Keyword",
+            "expected_status": "Expected status codes",
+            "timeout": "Timeout",
+            "failure_threshold": "Outage after failed checks",
+            "check_interval": "Check interval",
+            "follow_redirects": "Follow redirects"
+          },
+          "data_description": {
+            "name": "Shown as the device name. Empty: the host name.",
+            "url": "The full address including http or https.",
+            "keyword": "Optional text that must appear in the page.",
+            "expected_status": "Comma separated, ranges allowed: 200, 301-302.",
+            "timeout": "A check slower than this fails.",
+            "failure_threshold": "Number of failed checks in a row before the site counts as offline.",
+            "check_interval": "Seconds between two checks.",
+            "follow_redirects": "Judge the final page after redirects."
+          }
+        },
+        "reconfigure": {
+          "title": "Change website",
+          "data": {
+            "url": "Address",
+            "keyword": "Keyword",
+            "expected_status": "Expected status codes",
+            "timeout": "Timeout",
+            "failure_threshold": "Outage after failed checks",
+            "check_interval": "Check interval",
+            "follow_redirects": "Follow redirects"
+          },
+          "data_description": {
+            "url": "The full address including http or https.",
+            "keyword": "Optional text that must appear in the page.",
+            "expected_status": "Comma separated, ranges allowed: 200, 301-302.",
+            "timeout": "A check slower than this fails.",
+            "failure_threshold": "Number of failed checks in a row before the site counts as offline.",
+            "check_interval": "Seconds between two checks.",
+            "follow_redirects": "Judge the final page after redirects."
+          }
+        }
+      },
+      "error": {
+        "invalid_url": "Enter a full address starting with http or https.",
+        "invalid_status": "Use numbers separated by commas, or ranges such as 200-299."
+      },
+      "abort": {
+        "already_configured": "This address is already monitored.",
+        "reconfigure_successful": "The website was changed."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "zone_interval": "Zone check interval",
+          "analytics_interval": "Analytics interval",
+          "status_interval": "Status page interval",
+          "status_components": "Status page components",
+          "fast_threshold": "Fast below",
+          "slow_threshold": "Slow from"
+        },
+        "data_description": {
+          "zone_interval": "Token, zones, settings, DNS and certificates. About 5 API requests per zone.",
+          "analytics_interval": "Traffic and firewall events (2 GraphQL queries per zone).",
+          "status_interval": "The public status page; no token needed.",
+          "status_components": "One sensor per component, for example the Amsterdam data center.",
+          "fast_threshold": "Average response time that counts as fast.",
+          "slow_threshold": "Average response time that counts as slow."
+        }
+      }
+    },
+    "error": {
+      "slow_below_fast": "'Slow from' must be higher than 'Fast below'."
+    }
+  },
+  "device": {
+    "account": {
+      "name": "{title} account"
+    },
+    "platform": {
+      "name": "Cloudflare status"
+    },
+    "site": {
+      "name": "{name} website"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "zone_status": {
+        "name": "Zone status",
+        "state": {
+          "active": "Active",
+          "pending": "Pending",
+          "initializing": "Initializing",
+          "moved": "Moved",
+          "deleted": "Deleted",
+          "deactivated": "Deactivated",
+          "read_only": "Read only"
+        }
+      },
+      "plan": {
+        "name": "Plan"
+      },
+      "dnssec": {
+        "name": "DNSSEC",
+        "state": {
+          "active": "Active",
+          "pending": "Pending",
+          "disabled": "Disabled",
+          "pending_disabled": "Being disabled",
+          "error": "Error"
+        }
+      },
+      "ssl_mode": {
+        "name": "SSL mode",
+        "state": {
+          "off": "Off",
+          "flexible": "Flexible",
+          "full": "Full",
+          "strict": "Full (strict)",
+          "origin_pull": "Strict (SSL-only origin pull)"
+        }
+      },
+      "min_tls_version": {
+        "name": "Minimum TLS version"
+      },
+      "security_level": {
+        "name": "Security level",
+        "state": {
+          "off": "Off",
+          "essentially_off": "Essentially off",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "under_attack": "I'm under attack"
+        }
+      },
+      "dns_records": {
+        "name": "DNS records"
+      },
+      "dns_records_proxied": {
+        "name": "Proxied DNS records"
+      },
+      "dns_records_dns_only": {
+        "name": "DNS-only records"
+      },
+      "certificate_expiry": {
+        "name": "Edge certificate expiry"
+      },
+      "requests_24h": {
+        "name": "Requests (24h)"
+      },
+      "requests_last_hour": {
+        "name": "Requests (last hour)"
+      },
+      "cached_requests_24h": {
+        "name": "Cached requests (24h)"
+      },
+      "bandwidth_24h": {
+        "name": "Bandwidth (24h)"
+      },
+      "cached_bandwidth_24h": {
+        "name": "Cached bandwidth (24h)"
+      },
+      "threats_24h": {
+        "name": "Threats (24h)"
+      },
+      "page_views_24h": {
+        "name": "Page views (24h)"
+      },
+      "unique_visitors_today": {
+        "name": "Unique visitors today"
+      },
+      "client_errors_24h": {
+        "name": "Client errors 4xx (24h)"
+      },
+      "server_errors_24h": {
+        "name": "Server errors 5xx (24h)"
+      },
+      "encrypted_requests_24h": {
+        "name": "Encrypted requests (24h)"
+      },
+      "firewall_blocked_24h": {
+        "name": "Firewall blocked (24h)"
+      },
+      "firewall_challenged_24h": {
+        "name": "Firewall challenged (24h)"
+      },
+      "last_firewall_event": {
+        "name": "Last firewall event"
+      },
+      "token_expiry": {
+        "name": "Token expiry"
+      },
+      "tunnels": {
+        "name": "Tunnels"
+      },
+      "turnstile": {
+        "name": "Turnstile widgets"
+      },
+      "workers": {
+        "name": "Workers"
+      },
+      "pages": {
+        "name": "Pages projects"
+      },
+      "platform_status": {
+        "name": "Platform status",
+        "state": {
+          "none": "All systems operational",
+          "minor": "Minor issues",
+          "major": "Major outage",
+          "critical": "Critical outage",
+          "maintenance": "Maintenance"
+        }
+      },
+      "component": {
+        "name": "{component}",
+        "state": {
+          "operational": "Operational",
+          "degraded_performance": "Degraded performance",
+          "partial_outage": "Partial outage",
+          "major_outage": "Major outage",
+          "under_maintenance": "Under maintenance"
+        }
+      },
+      "response_time": {
+        "name": "Response time"
+      },
+      "status_code": {
+        "name": "Status code"
+      },
+      "cache_status": {
+        "name": "Cache status"
+      },
+      "data_center": {
+        "name": "Data center"
+      },
+      "uptime_24h": {
+        "name": "Uptime (24h)"
+      },
+      "uptime_7d": {
+        "name": "Uptime (7d)"
+      },
+      "uptime_30d": {
+        "name": "Uptime (30d)"
+      },
+      "response_time_average": {
+        "name": "Average response time (24h)"
+      },
+      "response_time_p95": {
+        "name": "Response time p95 (24h)"
+      },
+      "response_time_fastest": {
+        "name": "Fastest response (24h)"
+      },
+      "response_time_slowest": {
+        "name": "Slowest response (24h)"
+      },
+      "speed": {
+        "name": "Speed",
+        "state": {
+          "fast": "Fast",
+          "moderate": "Moderate",
+          "slow": "Slow"
+        }
+      },
+      "last_outage": {
+        "name": "Last outage"
+      }
+    },
+    "binary_sensor": {
+      "zone_problem": {
+        "name": "Zone problem"
+      },
+      "always_use_https": {
+        "name": "Always use HTTPS"
+      },
+      "development_mode": {
+        "name": "Development mode"
+      },
+      "tunnel_problem": {
+        "name": "Tunnel problem"
+      },
+      "incident": {
+        "name": "Incident"
+      },
+      "maintenance": {
+        "name": "Maintenance in progress"
+      },
+      "online": {
+        "name": "Online"
+      }
+    },
+    "switch": {
+      "development_mode": {
+        "name": "Development mode"
+      },
+      "monitoring": {
+        "name": "Monitoring"
+      }
+    },
+    "select": {
+      "security_level": {
+        "name": "Security level",
+        "state": {
+          "off": "Off",
+          "essentially_off": "Essentially off",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "under_attack": "I'm under attack"
+        }
+      }
+    },
+    "button": {
+      "purge_cache": {
+        "name": "Purge cache"
+      }
+    },
+    "event": {
+      "dns_change": {
+        "name": "DNS change",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "record_added": "Record added",
+              "record_changed": "Record changed",
+              "record_removed": "Record removed"
+            }
+          }
+        }
+      },
+      "firewall": {
+        "name": "Firewall",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "block": "Blocked",
+              "challenge": "Challenged"
+            }
+          }
+        }
+      },
+      "outage": {
+        "name": "Outage",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "outage_started": "Outage started",
+              "outage_ended": "Outage ended"
+            }
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "missing_permissions": {
+      "title": "API token of {title} lacks permissions",
+      "description": "Some sensors cannot be created. Missing: {permissions}. Edit the token in the Cloudflare dashboard (permissions can be added to an existing token), then reload the integration."
+    },
+    "token_expiring": {
+      "title": "API token of {title} expires soon",
+      "description": "The token expires on {date}. Extend it in the Cloudflare dashboard or create a new one and use Reconfigure."
+    }
+  },
+  "exceptions": {
+    "permission_denied": {
+      "message": "The API token may not do this: {error}"
+    },
+    "api_error": {
+      "message": "Cloudflare API error: {error}"
+    }
+  }
+}
