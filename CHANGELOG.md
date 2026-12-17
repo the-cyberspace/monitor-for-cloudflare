@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 (2026-12-17)
+
+- With more than one entry the status page and Radar sensors were created again by every entry (entity ids with
+  `_2`). New option *Cloudflare status page and Radar*: only one entry has them. Existing entries keep them in the
+  oldest entry only; the status page and Radar devices of the other entries are removed. A new entry gets them only
+  when no other entry has them.
+
 ## 0.2.1 (2026-12-17)
 
 - A malformed API token (HTTP 400, code 6003/6111) is now reported as an invalid token instead of a

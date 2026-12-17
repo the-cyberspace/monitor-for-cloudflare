@@ -108,8 +108,8 @@ class MonitorRuntime:
     client: CloudflareClient
     account: AccountCoordinator
     analytics: AnalyticsCoordinator
-    status: StatusCoordinator
-    radar: RadarCoordinator
+    status: StatusCoordinator | None
+    radar: RadarCoordinator | None
     sites: dict[str, SiteCoordinator] = field(default_factory=dict)
 
 

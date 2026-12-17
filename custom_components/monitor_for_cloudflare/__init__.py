@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
@@ -12,6 +13,7 @@ from homeassistant.loader import async_get_integration
 from .api import CloudflareClient
 from .const import (
     CONF_API_TOKEN,
+    CONF_GLOBAL_SENSORS,
     DOMAIN,
     STORAGE_VERSION,
     SUBENTRY_SITE,
@@ -43,6 +45,54 @@ async def async_user_agent(hass: HomeAssistant) -> str:
     return f"{USER_AGENT_NAME}/{integration.version} HomeAssistant"
 
 
+def global_sensors_taken(entries: list[ConfigEntry], entry_id: str | None) -> bool:
+    """Return True when another entry already has the status page and Radar.
+
+    An entry that has no value yet (set up before 0.2.2) counts when it is the
+    oldest entry, because that is the entry that gets them on its next setup.
+    """
+    return any(
+        e.options.get(CONF_GLOBAL_SENSORS, index == 0)
+        for index, e in enumerate(entries)
+        if e.entry_id != entry_id
+    )
+
+
+@callback
+def _async_global_sensors(hass: HomeAssistant, entry: MonitorConfigEntry) -> bool:
+    """Return whether this entry has the status page and Radar sensors.
+
+    Entries from before 0.2.2 have no value yet: only the oldest entry gets
+    them, and only when no other entry has them already.
+    """
+    if CONF_GLOBAL_SENSORS not in entry.options:
+        entries = hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+        others = any(
+            e.options.get(CONF_GLOBAL_SENSORS)
+            for e in entries
+            if e.entry_id != entry.entry_id
+        )
+        value = bool(entries) and entries[0].entry_id == entry.entry_id and not others
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_GLOBAL_SENSORS: value}
+        )
+    return bool(entry.options[CONF_GLOBAL_SENSORS])
+
+
+@callback
+def _async_remove_global_devices(
+    hass: HomeAssistant, entry: MonitorConfigEntry
+) -> None:
+    """Drop the status page and Radar devices (and their entities) of this entry."""
+    registry = dr.async_get(hass)
+    for suffix in ("platform", "radar"):
+        device = registry.async_get_device_by_identifier(
+            (DOMAIN, f"{entry.entry_id}_{suffix}"), entry.entry_id
+        )
+        if device is not None:
+            registry.async_remove_device(device.id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: MonitorConfigEntry) -> bool:
     """Set up Monitor for Cloudflare from a config entry."""
     session = async_get_clientsession(hass)
@@ -51,13 +101,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: MonitorConfigEntry) -> b
     account = AccountCoordinator(hass, entry, client)
     await account.async_config_entry_first_refresh()
     analytics = AnalyticsCoordinator(hass, entry, client, account)
-    status = StatusCoordinator(hass, entry, session, user_agent)
     await analytics.async_config_entry_first_refresh()
-    # The status page is not essential: a failure must not block the setup.
-    await status.async_refresh()
-    # Radar is optional too (it needs Account → Radar → Read on the token).
-    radar = RadarCoordinator(hass, entry, client, session, user_agent)
-    await radar.async_refresh()
+    status: StatusCoordinator | None = None
+    radar: RadarCoordinator | None = None
+    if _async_global_sensors(hass, entry):
+        # The status page is not essential: a failure must not block the setup.
+        status = StatusCoordinator(hass, entry, session, user_agent)
+        await status.async_refresh()
+        # Radar is optional too (it needs Account → Radar → Read on the token).
+        radar = RadarCoordinator(hass, entry, client, session, user_agent)
+        await radar.async_refresh()
+    else:
+        _async_remove_global_devices(hass, entry)
     runtime = MonitorRuntime(client, account, analytics, status, radar)
     for subentry in entry.subentries.values():
         if subentry.subentry_type != SUBENTRY_SITE:

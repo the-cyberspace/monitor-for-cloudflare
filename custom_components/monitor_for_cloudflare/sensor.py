@@ -906,12 +906,16 @@ async def async_setup_entry(
         AccountFeatureSensor(account, feature)
         for feature in account.data.account_features
     )
-    entities.append(PlatformStatusSensor(runtime.status))
-    entities.extend(
-        ComponentSensor(runtime.status, name)
-        for name in entry.options.get(CONF_STATUS_COMPONENTS, DEFAULT_STATUS_COMPONENTS)
-    )
-    entities.extend(RadarSensor(runtime.radar, d) for d in RADAR_SENSORS)
+    if runtime.status is not None:
+        entities.append(PlatformStatusSensor(runtime.status))
+        entities.extend(
+            ComponentSensor(runtime.status, name)
+            for name in entry.options.get(
+                CONF_STATUS_COMPONENTS, DEFAULT_STATUS_COMPONENTS
+            )
+        )
+    if runtime.radar is not None:
+        entities.extend(RadarSensor(runtime.radar, d) for d in RADAR_SENSORS)
     async_add_entities(entities)
     for subentry_id, site in runtime.sites.items():
         async_add_entities(

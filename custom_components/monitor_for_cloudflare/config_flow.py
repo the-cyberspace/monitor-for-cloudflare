@@ -31,7 +31,7 @@ from homeassistant.helpers.selector import (
 )
 import probatio
 
-from . import async_user_agent
+from . import async_user_agent, global_sensors_taken
 from .api import (
     CloudflareAuthError,
     CloudflareClient,
@@ -47,6 +47,7 @@ from .const import (
     CONF_FAILURE_THRESHOLD,
     CONF_FAST_MS,
     CONF_FOLLOW_REDIRECTS,
+    CONF_GLOBAL_SENSORS,
     CONF_KEYWORD,
     CONF_MONITOR_ZONES,
     CONF_RADAR_ASN,
@@ -162,9 +163,17 @@ class MonitorConfigFlow(ConfigFlow, domain=DOMAIN):
                         for zone in zones
                         if zone.get("status") == "active"
                     ]
+                # The status page and Radar are only added to the first entry.
+                taken = global_sensors_taken(
+                    self.hass.config_entries.async_entries(
+                        DOMAIN, include_ignore=False
+                    ),
+                    None,
+                )
                 return self.async_create_entry(
                     title=_title(zones),
                     data={CONF_API_TOKEN: token},
+                    options={CONF_GLOBAL_SENSORS: not taken},
                     subentries=subentries,
                 )
         return self.async_show_form(
@@ -259,6 +268,10 @@ class MonitorOptionsFlow(OptionsFlow):
                         CONF_ANALYTICS_INTERVAL, DEFAULT_ANALYTICS_INTERVAL
                     ),
                 ): _number(5, 120, unit="min"),
+                probatio.Required(
+                    CONF_GLOBAL_SENSORS,
+                    default=bool(options.get(CONF_GLOBAL_SENSORS, False)),
+                ): BooleanSelector(),
                 probatio.Required(
                     CONF_STATUS_INTERVAL,
                     default=options.get(CONF_STATUS_INTERVAL, DEFAULT_STATUS_INTERVAL),

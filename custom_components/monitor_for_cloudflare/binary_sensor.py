@@ -243,9 +243,11 @@ async def async_setup_entry(
         )
     if "tunnels" in account.data.account_features:
         entities.append(TunnelProblemSensor(account))
-    entities.extend(
-        PlatformBinarySensor(runtime.status, key) for key in ("incident", "maintenance")
-    )
+    if runtime.status is not None:
+        entities.extend(
+            PlatformBinarySensor(runtime.status, key)
+            for key in ("incident", "maintenance")
+        )
     async_add_entities(entities)
     for subentry_id, site in runtime.sites.items():
         async_add_entities([SiteOnlineSensor(site)], config_subentry_id=subentry_id)

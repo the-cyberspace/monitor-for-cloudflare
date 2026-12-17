@@ -115,6 +115,7 @@
         "data": {
           "zone_interval": "Zone check interval",
           "analytics_interval": "Analytics interval",
+          "global_sensors": "Cloudflare status page and Radar",
           "status_interval": "Status page interval",
           "status_components": "Status page components",
           "radar_interval": "Radar interval",
@@ -126,6 +127,7 @@
         "data_description": {
           "zone_interval": "Token, zones, settings, DNS and certificates. About 5 API requests per zone.",
           "analytics_interval": "Traffic and firewall events (2 GraphQL queries per zone).",
+          "global_sensors": "Sensors for the public status page and Cloudflare Radar. They are the same for every entry, so turn this on in one entry only.",
           "status_interval": "The public status page; no token needed.",
           "status_components": "One sensor per component, for example the Amsterdam data center.",
           "radar_interval": "Internet outages and traffic trends from Cloudflare Radar (about 7 API requests). Needs Account → Radar → Read on the token.",

@@ -19,6 +19,9 @@ CONF_SLOW_MS: Final = "slow_threshold"
 CONF_RADAR_INTERVAL: Final = "radar_interval"
 CONF_RADAR_LOCATION: Final = "radar_location"
 CONF_RADAR_ASN: Final = "radar_asn"
+# The status page and Radar are the same for every entry: only one entry needs
+# them, otherwise a second entry creates the same sensors again.
+CONF_GLOBAL_SENSORS: Final = "global_sensors"
 
 DEFAULT_ZONE_INTERVAL: Final = 10  # minutes
 DEFAULT_ANALYTICS_INTERVAL: Final = 15  # minutes

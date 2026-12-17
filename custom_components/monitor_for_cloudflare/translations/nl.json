@@ -115,6 +115,7 @@
         "data": {
           "zone_interval": "Interval zonecontrole",
           "analytics_interval": "Interval statistieken",
+          "global_sensors": "Statuspagina van Cloudflare en Radar",
           "status_interval": "Interval statuspagina",
           "status_components": "Onderdelen van de statuspagina",
           "radar_interval": "Interval Radar",
@@ -126,6 +127,7 @@
         "data_description": {
           "zone_interval": "Token, zones, instellingen, DNS en certificaten. Ongeveer 5 API-verzoeken per zone.",
           "analytics_interval": "Verkeer en firewallmeldingen (2 GraphQL-query's per zone).",
+          "global_sensors": "Sensoren voor de openbare statuspagina en Cloudflare Radar. Die zijn voor elk item van deze integratie hetzelfde, dus zet dit maar in één item aan.",
           "status_interval": "De openbare statuspagina; geen token nodig.",
           "status_components": "Eén sensor per onderdeel, bijvoorbeeld het datacenter in Amsterdam.",
           "radar_interval": "Internetstoringen en verkeerstrends van Cloudflare Radar (ongeveer 7 API-verzoeken). De token heeft Account → Radar → Lezen nodig.",

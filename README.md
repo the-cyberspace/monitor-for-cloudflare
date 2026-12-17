@@ -98,6 +98,10 @@ the one of Home Assistant unless set in the options. The provider (ASN) is set i
 from the public IP address of this network (via Cloudflare's own `cdn-cgi/trace`; the IP is not stored). Radar's
 country filter skips outages of a single network, so the worldwide outage list is filtered locally.
 
+The status page and Radar are the same for every token, so with more than one entry only one entry needs them. The
+option *Cloudflare status page and Radar* decides this: a new entry gets them only when no other entry has them,
+and an entry where the option is turned off removes these two devices.
+
 **Websites** (subentries; every minute by default): online (connectivity, offline only after *n* failed checks in
 a row, default 2), response time, status code, `cf-cache-status`, data center from `cf-ray`, uptime 24h/7d/30d
 (daily uptime as attribute), average, p95, fastest and slowest response time over 24 hours, speed rating (fast /
