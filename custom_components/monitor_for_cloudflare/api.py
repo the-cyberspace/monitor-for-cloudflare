@@ -21,6 +21,9 @@ TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace"
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 # Cloudflare error codes that mean "this token may not do that".
 PERMISSION_CODES = {9109, 10000, 10001, 7003}
+# HTTP 400 codes for a malformed token ("Invalid request headers",
+# "Invalid format for Authorization header"): a mistyped token, not an outage.
+AUTH_FORMAT_CODES = {6003, 6111}
 
 
 class CloudflareError(Exception):
@@ -100,10 +103,10 @@ class CloudflareClient:
                 status = resp.status
         except (aiohttp.ClientError, TimeoutError) as err:
             raise CloudflareConnectionError(str(err) or type(err).__name__) from err
-        if status == 401:
+        codes = {e.get("code") for e in body.get("errors") or []}
+        if status == 401 or (status == 400 and codes & AUTH_FORMAT_CODES):
             raise CloudflareAuthError(_first_error(body))
         if status in (403, 404) or not body.get("success", True):
-            codes = {e.get("code") for e in body.get("errors") or []}
             if status == 403 or codes & PERMISSION_CODES:
                 raise CloudflarePermissionError(_first_error(body))
             raise CloudflareError(_first_error(body))

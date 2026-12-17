@@ -79,6 +79,26 @@ async def test_user_flow_errors(hass: HomeAssistant, cf: CloudflareMock) -> None
     )
     assert result["errors"] == {"base": "invalid_auth"}
 
+    # A malformed token is answered with HTTP 400 and code 6003/6111.
+    cf.verify = {
+        "success": False,
+        "errors": [
+            {
+                "code": 6003,
+                "message": "Invalid request headers",
+                "error_chain": [
+                    {"code": 6111, "message": "Invalid format for Authorization header"}
+                ],
+            }
+        ],
+    }
+    cf.verify_status = 400
+    cf.register()
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_API_TOKEN: "not a token"}
+    )
+    assert result["errors"] == {"base": "invalid_auth"}
+
     cf.verify_status = 500
     cf.register()
     result = await hass.config_entries.flow.async_configure(

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (2026-12-17)
+
+- A malformed API token (HTTP 400, code 6003/6111) is now reported as an invalid token instead of a
+  connection error in the setup, reauthentication and reconfigure steps.
+
 ## 0.2.0 (2026-12-16)
 
 - Cloudflare Radar: internet outages nationwide and at the own provider (ASN from the options or found from the
