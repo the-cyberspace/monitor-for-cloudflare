@@ -5,6 +5,9 @@
   <img src="custom_components/monitor_for_cloudflare/brand/icon.png" alt="Monitor for Cloudflare icon: a globe above a pulse line" width="96">
 </picture>
 
+[![Marketplace: custom repository](https://img.shields.io/badge/Marketplace-custom%20repository-41BDF5)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=monitor-for-cloudflare&category=integration)
+[![Latest release](https://img.shields.io/github/v/release/the-cyberspace/monitor-for-cloudflare?label=release)](https://github.com/the-cyberspace/monitor-for-cloudflare/releases/latest)
+[![Minimum Home Assistant version (from hacs.json)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fthe-cyberspace%2Fmonitor-for-cloudflare%2Fmain%2Fhacs.json&query=%24.homeassistant&label=Home%20Assistant&prefix=%E2%89%A5%20&color=41BDF5&logo=homeassistant&logoColor=white)](https://github.com/the-cyberspace/monitor-for-cloudflare/blob/main/hacs.json)
 [![Validate workflow status](https://img.shields.io/github/actions/workflow/status/the-cyberspace/monitor-for-cloudflare/validate.yml?branch=main&label=validate)](https://github.com/the-cyberspace/monitor-for-cloudflare/actions/workflows/validate.yml)
 [![Licence](https://img.shields.io/github/license/the-cyberspace/monitor-for-cloudflare?label=licence)](https://github.com/the-cyberspace/monitor-for-cloudflare/blob/main/LICENSE)
 
@@ -20,10 +23,24 @@ This project is not affiliated with, endorsed by or sponsored by Cloudflare, Inc
 
 ## Installation
 
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=monitor-for-cloudflare&category=integration)
 [![Open your Home Assistant instance and start setting up this integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=monitor_for_cloudflare)
 
-The repository is private for now. Until it is public, copy `custom_components/monitor_for_cloudflare` into the
-`custom_components` folder of your Home Assistant configuration and restart Home Assistant.
+### Home Assistant Marketplace
+
+1. Open **Settings → Marketplace** and select **Add from link** (top right), paste
+   `https://github.com/the-cyberspace/monitor-for-cloudflare` and select **Add**. The type is detected automatically. Adding from a
+   link asks you to connect a GitHub account to the Marketplace first (you enter a one-time code on GitHub).
+   The first time you open the Marketplace, it asks you to confirm that you understand the risks of community content.
+2. Install **Monitor for Cloudflare** and restart Home Assistant.
+
+### Manual
+
+1. Copy `custom_components/monitor_for_cloudflare` from the [latest release](https://github.com/the-cyberspace/monitor-for-cloudflare/releases)
+   to `<config>/custom_components/monitor_for_cloudflare`.
+2. Restart Home Assistant.
+
+Requires Home Assistant 2026.12 or newer.
 
 Then go to **Settings → Devices & services → Add integration → Monitor for Cloudflare** and paste an API token.
 
@@ -118,8 +135,8 @@ it the certificate is read from a TLS handshake with the zone apex.
 
 ## Removal
 
-Delete the entry in **Settings → Devices & services**. The stored website history is removed with it. Then remove
-the `custom_components/monitor_for_cloudflare` folder.
+Delete the entry in **Settings → Devices & services**. The stored website history is removed with it. Then uninstall
+it in the Marketplace (or delete the `custom_components/monitor_for_cloudflare` folder) and restart Home Assistant.
 
 ## Cloudflare Radar data
 
