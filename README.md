@@ -21,6 +21,22 @@ are switched on automatically when the token allows them; missing permissions ar
 
 This project is not affiliated with, endorsed by or sponsored by Cloudflare, Inc.
 
+## Screenshots
+
+The integration only provides entities; these dashboards use the built-in entities, tile, history and
+statistics cards of Home Assistant, with live data of one zone and one monitored website (the real domain names are replaced
+with example.com).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/zone-traffic-firewall-dark.png">
+  <img alt="Three entities cards in Home Assistant for one zone: zone status, plan, SSL mode, minimum TLS version, Always use HTTPS, DNSSEC, DNS records, edge certificate expiry, zone problem, the security level select, the development mode switch and the purge cache button; traffic of the last 24 hours (requests, cached share, bandwidth, page views, unique visitors, 4xx and 5xx share, encrypted share); and the firewall (blocked, challenged, threats, last firewall event, firewall and DNS change event entities) with a bar chart of requests per hour" src="docs/images/zone-traffic-firewall-light.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/website-and-status-dark.png">
+  <img alt="A monitored website in Home Assistant: tile cards for online, response time, speed rating, uptime over 24 hours, 7 days and 30 days, average and p95 response time and status code, a 24-hour response time graph; next to it the Cloudflare status page sensors (platform status, incident, maintenance, Amsterdam data center, Europe, API, Dashboard) and two Cloudflare Radar sensors" src="docs/images/website-and-status-light.png">
+</picture>
+
 ## Installation
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=monitor-for-cloudflare&category=integration)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 (2026-12-18)
+
+- README: screenshots of the entities on a Home Assistant dashboard (light and dark). No code changes.
+
 ## 0.2.2 (2026-12-17)
 
 - With more than one entry the status page and Radar sensors were created again by every entry (entity ids with
