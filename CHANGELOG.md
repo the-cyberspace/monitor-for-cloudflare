@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4 (2026-12-18)
+
+- README in the same layout as the other projects: a second badge row, one example dashboard at the top and
+  "See it in action" with the setup, Add website and options dialogs and the integration page (light and dark,
+  default Home Assistant theme, clean test instance). The images are made with `scripts/screenshots.py`
+  (see `docs/screenshots/README.md`). No code changes.
+
 ## 0.2.3 (2026-12-18)
 
 - README: screenshots of the entities on a Home Assistant dashboard (light and dark). No code changes.

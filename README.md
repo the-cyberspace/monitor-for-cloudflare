@@ -11,6 +11,41 @@
 [![Validate workflow status](https://img.shields.io/github/actions/workflow/status/the-cyberspace/monitor-for-cloudflare/validate.yml?branch=main&label=validate)](https://github.com/the-cyberspace/monitor-for-cloudflare/actions/workflows/validate.yml)
 [![Licence](https://img.shields.io/github/license/the-cyberspace/monitor-for-cloudflare?label=licence)](https://github.com/the-cyberspace/monitor-for-cloudflare/blob/main/LICENSE)
 
+[![GitHub stars](https://img.shields.io/github/stars/the-cyberspace/monitor-for-cloudflare?style=flat&label=stars)](https://github.com/the-cyberspace/monitor-for-cloudflare/stargazers)
+[![Downloads of all releases](https://img.shields.io/github/downloads/the-cyberspace/monitor-for-cloudflare/total?label=downloads)](https://github.com/the-cyberspace/monitor-for-cloudflare/releases)
+[![Last commit](https://img.shields.io/github/last-commit/the-cyberspace/monitor-for-cloudflare?label=last%20commit)](https://github.com/the-cyberspace/monitor-for-cloudflare/commits/main)
+[![Open issues](https://img.shields.io/github/issues/the-cyberspace/monitor-for-cloudflare?label=open%20issues)](https://github.com/the-cyberspace/monitor-for-cloudflare/issues)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/zone-traffic-website-dark.png">
+  <img alt="Home Assistant dashboard with built-in cards for one Cloudflare zone (example.com): zone status, plan, SSL mode, minimum TLS version, Always use HTTPS, DNSSEC, DNS records, edge certificate expiry, security level and zone problem; traffic of the last 24 hours with a bar chart of requests per hour; and a monitored website (online, response time, uptime, speed, p95, status code) above the Cloudflare status page and Radar sensors" src="docs/images/zone-traffic-website-light.png">
+</picture>
+
+*Example dashboard: one zone, its traffic and one monitored website, shown with the built-in entities, tile,
+heading and statistics graph cards. Live data of a test zone with a read-only token; the domain names are replaced
+with example.com and the bar chart uses the imported hourly request counts of that zone.*
+
+**See it in action.** Screenshots from a clean Home Assistant 2026.12 test instance. Setup asks for an API token
+only; websites are added later with **Add website**, and **Configure** sets the intervals, the status page and
+Radar sensors and the response time thresholds.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/setup-token-dark.png">
+  <img alt="Setup dialog: the API token with the permissions it needs, and the option to also check the websites of the zones" src="docs/images/setup-token-light.png" width="270">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/add-website-dark.png">
+  <img alt="Add website dialog: name, address, keyword, expected status codes, timeout, outage after failed checks, check interval and follow redirects" src="docs/images/add-website-light.png" width="270">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/options-dark.png">
+  <img alt="Options dialog: zone and analytics intervals, Cloudflare status page and Radar on or off, status page interval and components, Radar interval, country and provider network, and the fast and slow response time thresholds" src="docs/images/options-light.png" width="270">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/integration-page-dark.png">
+  <img alt="The Monitor for Cloudflare integration page in Home Assistant with its icon, one entry for the zone example.com (zone, account, status page and Radar devices) and one website entry" src="docs/images/integration-page-light.png" width="560">
+</picture>
+
 A Home Assistant integration that **monitors your own Cloudflare zones**: zone and DNS configuration, traffic and
 firewall analytics, the edge certificate, the API token, the public Cloudflare status page and, optionally, an
 uptime check of your websites from your own network.
@@ -20,22 +55,6 @@ monitoring side and works with a **zone-scoped API token on the Free plan**. Fea
 are switched on automatically when the token allows them; missing permissions are reported, never fatal.
 
 This project is not affiliated with, endorsed by or sponsored by Cloudflare, Inc.
-
-## Screenshots
-
-The integration only provides entities; these dashboards use the built-in entities, tile, history and
-statistics cards of Home Assistant, with live data of one zone and one monitored website (the real domain names are replaced
-with example.com).
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/zone-traffic-firewall-dark.png">
-  <img alt="Three entities cards in Home Assistant for one zone: zone status, plan, SSL mode, minimum TLS version, Always use HTTPS, DNSSEC, DNS records, edge certificate expiry, zone problem, the security level select, the development mode switch and the purge cache button; traffic of the last 24 hours (requests, cached share, bandwidth, page views, unique visitors, 4xx and 5xx share, encrypted share); and the firewall (blocked, challenged, threats, last firewall event, firewall and DNS change event entities) with a bar chart of requests per hour" src="docs/images/zone-traffic-firewall-light.png">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/website-and-status-dark.png">
-  <img alt="A monitored website in Home Assistant: tile cards for online, response time, speed rating, uptime over 24 hours, 7 days and 30 days, average and p95 response time and status code, a 24-hour response time graph; next to it the Cloudflare status page sensors (platform status, incident, maintenance, Amsterdam data center, Europe, API, Dashboard) and two Cloudflare Radar sensors" src="docs/images/website-and-status-light.png">
-</picture>
 
 ## Installation
 

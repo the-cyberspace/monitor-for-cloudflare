@@ -1,0 +1,269 @@
+{
+  "shots": [
+    {
+      "name": "zone-traffic-website",
+      "columns": 3,
+      "cards": [
+        {
+          "type": "entities",
+          "title": "example.com zone",
+          "icon": "mdi:web",
+          "state_color": true,
+          "entities": [
+            {
+              "entity": "sensor.example_com_zone_status",
+              "name": "Zone status"
+            },
+            {
+              "entity": "sensor.example_com_plan",
+              "name": "Plan"
+            },
+            {
+              "entity": "sensor.example_com_ssl_mode",
+              "name": "SSL mode"
+            },
+            {
+              "entity": "sensor.example_com_minimum_tls_version",
+              "name": "Minimum TLS version"
+            },
+            {
+              "entity": "binary_sensor.example_com_always_use_https",
+              "name": "Always use HTTPS"
+            },
+            {
+              "entity": "sensor.example_com_dnssec",
+              "name": "DNSSEC"
+            },
+            {
+              "entity": "sensor.example_com_dns_records",
+              "name": "DNS records"
+            },
+            {
+              "entity": "sensor.example_com_proxied_dns_records",
+              "name": "Proxied DNS records"
+            },
+            {
+              "entity": "sensor.example_com_edge_certificate_expiry",
+              "name": "Edge certificate expiry"
+            },
+            {
+              "entity": "sensor.example_com_security_level",
+              "name": "Security level"
+            },
+            {
+              "entity": "binary_sensor.example_com_development_mode",
+              "name": "Development mode"
+            },
+            {
+              "entity": "binary_sensor.example_com_zone_problem",
+              "name": "Zone problem"
+            },
+            {
+              "entity": "sensor.example_com_account_tunnels",
+              "name": "Tunnels"
+            }
+          ]
+        },
+        {
+          "type": "vertical-stack",
+          "cards": [
+            {
+              "type": "entities",
+              "title": "Traffic (24 hours)",
+              "icon": "mdi:chart-line",
+              "entities": [
+                {
+                  "entity": "sensor.example_com_requests_24h",
+                  "name": "Requests"
+                },
+                {
+                  "entity": "sensor.example_com_page_views_24h",
+                  "name": "Page views"
+                },
+                {
+                  "entity": "sensor.example_com_unique_visitors_today",
+                  "name": "Unique visitors today"
+                },
+                {
+                  "entity": "sensor.example_com_bandwidth_24h",
+                  "name": "Bandwidth"
+                },
+                {
+                  "entity": "sensor.example_com_encrypted_requests_24h",
+                  "name": "Encrypted requests"
+                },
+                {
+                  "entity": "sensor.example_com_client_errors_4xx_24h",
+                  "name": "Client errors 4xx"
+                },
+                {
+                  "entity": "sensor.example_com_server_errors_5xx_24h",
+                  "name": "Server errors 5xx"
+                },
+                {
+                  "entity": "sensor.example_com_firewall_blocked_24h",
+                  "name": "Blocked by the firewall"
+                },
+                {
+                  "entity": "sensor.example_com_threats_24h",
+                  "name": "Threats"
+                }
+              ]
+            },
+            {
+              "type": "statistics-graph",
+              "title": "Requests per hour",
+              "entities": [
+                {
+                  "entity": "sensor.example_com_requests_last_hour",
+                  "name": "Requests"
+                }
+              ],
+              "days_to_show": 2,
+              "period": "hour",
+              "stat_types": [
+                "mean"
+              ],
+              "chart_type": "bar",
+              "hide_legend": true
+            }
+          ]
+        },
+        {
+          "type": "vertical-stack",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "www.example.com",
+              "icon": "mdi:web-check"
+            },
+            {
+              "type": "grid",
+              "columns": 2,
+              "square": false,
+              "cards": [
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.www_example_com_website_online",
+                  "name": "Online"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.www_example_com_website_response_time",
+                  "name": "Response time"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.www_example_com_website_uptime_24h",
+                  "name": "Uptime (24h)"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.www_example_com_website_speed",
+                  "name": "Speed"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.www_example_com_website_response_time_p95_24h",
+                  "name": "p95 (24h)"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.www_example_com_website_status_code",
+                  "name": "Status code"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "heading": "Cloudflare",
+              "icon": "mdi:list-status"
+            },
+            {
+              "type": "entities",
+              "state_color": true,
+              "entities": [
+                {
+                  "entity": "sensor.cloudflare_status_platform_status",
+                  "name": "Status page"
+                },
+                {
+                  "entity": "binary_sensor.cloudflare_status_incident",
+                  "name": "Incident"
+                },
+                {
+                  "entity": "binary_sensor.cloudflare_status_maintenance_in_progress",
+                  "name": "Maintenance"
+                },
+                {
+                  "entity": "sensor.cloudflare_status_api",
+                  "name": "API"
+                },
+                {
+                  "entity": "sensor.cloudflare_radar_internet_outages_nationwide",
+                  "name": "Internet outages (Radar)"
+                },
+                {
+                  "entity": "sensor.cloudflare_radar_http_traffic_vs_last_week",
+                  "name": "HTTP traffic vs last week"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "wait": 8,
+      "alt": "Home Assistant dashboard with built-in cards for one Cloudflare zone (example.com): zone status, plan, SSL mode, minimum TLS version, Always use HTTPS, DNSSEC, DNS records, edge certificate expiry, security level and zone problem; traffic of the last 24 hours with a bar chart of requests per hour; and a monitored website (online, response time, uptime, speed, p95, status code) above the Cloudflare status page and Radar sensors"
+    },
+    {
+      "name": "setup-token",
+      "kind": "flow",
+      "height": 1100,
+      "flow": {
+        "domain": "monitor_for_cloudflare",
+        "actions": []
+      },
+      "alt": "Setup dialog: the API token with the permissions it needs, and the option to also check the websites of the zones"
+    },
+    {
+      "name": "options",
+      "kind": "flow",
+      "height": 2600,
+      "flow": {
+        "open": {
+          "path": "config/integrations/integration/monitor_for_cloudflare",
+          "button": "Configure"
+        },
+        "actions": []
+      },
+      "alt": "Options dialog: zone and analytics intervals, Cloudflare status page and Radar on or off, status page interval and components, Radar interval, country and provider network, and the fast and slow response time thresholds"
+    },
+    {
+      "name": "add-website",
+      "kind": "flow",
+      "height": 1800,
+      "flow": {
+        "open": {
+          "path": "config/integrations/integration/monitor_for_cloudflare",
+          "button": "Add website"
+        },
+        "actions": [
+          {
+            "data": {
+              "name": "www.example.com",
+              "url": "https://www.example.com/"
+            }
+          }
+        ]
+      },
+      "alt": "Add website dialog: name, address, keyword, expected status codes, timeout, outage after failed checks, check interval and follow redirects"
+    },
+    {
+      "name": "integration-page",
+      "kind": "page",
+      "path": "config/integrations/integration/monitor_for_cloudflare",
+      "max_height": 900,
+      "alt": "The Monitor for Cloudflare integration page in Home Assistant with its icon, one entry for the zone example.com (zone, account, status page and Radar devices) and one website entry"
+    }
+  ]
+}
