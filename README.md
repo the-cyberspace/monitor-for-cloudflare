@@ -194,6 +194,9 @@ Cloudflare logo and is not affiliated with Cloudflare, Inc.
 Bug reports, ideas, translations and pull requests are welcome. Please read the short
 [contributing guide](https://github.com/the-cyberspace/.github/blob/main/CONTRIBUTING.md) first.
 
+New ideas and extensions are always welcome. Open a
+[feature request](https://github.com/the-cyberspace/monitor-for-cloudflare/issues/new?template=feature_request.yml) and describe what you would like to see.
+
 This project builds on other open source projects and open data. You can find them in
 [Why open source](https://the-cyberspace.github.io/open-koppelingen/en/open-source/).
 
