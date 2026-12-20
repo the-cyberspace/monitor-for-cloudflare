@@ -189,6 +189,14 @@ Cloudflare and the Cloudflare logo are trademarks and/or registered trademarks o
 States and other jurisdictions. This project uses the name only to say what it works with, does not use the
 Cloudflare logo and is not affiliated with Cloudflare, Inc.
 
+## Contributing
+
+Bug reports, ideas, translations and pull requests are welcome. Please read the short
+[contributing guide](https://github.com/the-cyberspace/.github/blob/main/CONTRIBUTING.md) first.
+
+This project builds on other open source projects and open data. You can find them in
+[Why open source](https://the-cyberspace.github.io/open-koppelingen/en/open-source/).
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE).
