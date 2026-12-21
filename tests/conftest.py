@@ -15,8 +15,8 @@ from unittest.mock import patch
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import (
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import (
     AiohttpClientMocker,
 )
 
@@ -450,7 +450,7 @@ class CloudflareMock:
             )
 
     async def _graphql(self, method: str, url: Any, data: Any) -> Any:
-        from pytest_homeassistant_custom_component.test_util.aiohttp import (  # noqa: PLC0415
+        from pytest_homeassistant.test_util.aiohttp import (  # noqa: PLC0415
             AiohttpClientMockResponse,
         )
 
