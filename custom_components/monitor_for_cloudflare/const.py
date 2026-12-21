@@ -24,6 +24,10 @@ CONF_RADAR_ASN: Final = "radar_asn"
 CONF_GLOBAL_SENSORS: Final = "global_sensors"
 
 DEFAULT_ZONE_INTERVAL: Final = 10  # minutes
+# The first refresh runs in the background; after a failure it retries after
+# START_RETRY seconds, doubling up to START_RETRY_MAX.
+START_RETRY: Final = 30
+START_RETRY_MAX: Final = 900
 DEFAULT_ANALYTICS_INTERVAL: Final = 15  # minutes
 DEFAULT_STATUS_INTERVAL: Final = 5  # minutes
 DEFAULT_FAST_MS: Final = 500

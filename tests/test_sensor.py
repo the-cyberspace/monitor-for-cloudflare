@@ -187,7 +187,7 @@ async def test_firewall(
     cf.register()
     freezer.tick(timedelta(minutes=16))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert [e.data["ray"] for e in fired] == ["ray4", "ray5"]
     event = state(hass, "event.example_com_firewall")
     assert event.attributes["event_type"] == "block"
@@ -219,7 +219,7 @@ async def test_dns_changes(
     cf.register()
     freezer.tick(timedelta(minutes=11))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     changes = {e.data["change"]: e.data for e in fired}
     assert changes["record_changed"]["old_content"] == "192.0.2.1"
     assert changes["record_added"]["name"] == "new.example.com"
@@ -283,7 +283,7 @@ async def test_account_features_refresh(
     cf.register()
     freezer.tick(timedelta(minutes=11))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert state(hass, "sensor.example_com_account_workers").state == "unavailable"
 
 
@@ -327,7 +327,7 @@ async def test_status_component_gone(
     cf.register()
     freezer.tick(timedelta(minutes=6))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert state(hass, "sensor.cloudflare_status_platform_status").state == "unknown"
     assert state(hass, "sensor.cloudflare_status_europe").state == "unknown"
     assert state(hass, "sensor.cloudflare_status_api").state == "unavailable"
@@ -346,6 +346,6 @@ async def test_zone_disappears(
     cf.register()
     freezer.tick(timedelta(minutes=11))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert state(hass, "sensor.example_com_zone_status").state == "unavailable"
     assert state(hass, "switch.example_com_development_mode").state == "unavailable"

@@ -101,7 +101,7 @@ async def test_turning_off_removes_devices(
     hass.config_entries.async_update_entry(
         entry, options={**entry.options, CONF_GLOBAL_SENSORS: False}
     )
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert global_devices(hass, entry) == []
     assert global_entities(hass, entry) == []
     assert hass.states.get("sensor.example_com_zone_status").state == "active"
@@ -128,7 +128,7 @@ async def test_new_entry_only_when_free(
     """A new entry gets the global sensors only when no entry has them."""
     await setup(hass, entry)
     await hass.config_entries.async_remove(entry.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     first = await _create_entry(hass)
     assert first.options[CONF_GLOBAL_SENSORS] is True
     hass.config_entries.async_update_entry(first, unique_id="first-token-id")
@@ -144,7 +144,7 @@ async def _create_entry(hass: HomeAssistant) -> MockConfigEntry:
         result["flow_id"], {CONF_API_TOKEN: TOKEN, CONF_MONITOR_ZONES: False}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     return result["result"]
 
 

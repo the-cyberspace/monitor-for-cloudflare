@@ -59,7 +59,7 @@ async def test_radar_without_country_and_asn_option(
     entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(entry, options={CONF_RADAR_ASN: RADAR_ASN})
     await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(COUNTRY).state == "unavailable"
     provider = hass.states.get(PROVIDER)
     assert provider.attributes["asn_name"] == "Example ISP (options)"

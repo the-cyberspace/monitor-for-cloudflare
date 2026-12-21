@@ -2,19 +2,29 @@
 
 from __future__ import annotations
 
+import asyncio
+from datetime import datetime
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+)
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
-from .api import CloudflareClient
+from .api import CloudflareAuthError, CloudflareClient, CloudflareError
 from .const import (
     CONF_API_TOKEN,
     CONF_GLOBAL_SENSORS,
     DOMAIN,
+    START_RETRY,
+    START_RETRY_MAX,
     STORAGE_VERSION,
     SUBENTRY_SITE,
     USER_AGENT_NAME,
@@ -94,23 +104,31 @@ def _async_remove_global_devices(
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: MonitorConfigEntry) -> bool:
-    """Set up Monitor for Cloudflare from a config entry."""
+    """Set up Monitor for Cloudflare from a config entry.
+
+    Only the token is checked here, so a revoked token or an unreachable API
+    still ends in reauth or a retry. The first full refresh runs in the
+    background and does not hold up the start of Home Assistant; the entities
+    are added once it has data.
+    """
     session = async_get_clientsession(hass)
     user_agent = await async_user_agent(hass)
     client = CloudflareClient(session, entry.data[CONF_API_TOKEN], user_agent)
+    try:
+        token = await client.async_verify_token()
+    except CloudflareAuthError as err:
+        raise ConfigEntryAuthFailed(str(err)) from err
+    except CloudflareError as err:
+        raise ConfigEntryNotReady(f"Cloudflare API: {err}") from err
     account = AccountCoordinator(hass, entry, client)
-    await account.async_config_entry_first_refresh()
+    account.async_set_token(token)
     analytics = AnalyticsCoordinator(hass, entry, client, account)
-    await analytics.async_config_entry_first_refresh()
     status: StatusCoordinator | None = None
     radar: RadarCoordinator | None = None
     if _async_global_sensors(hass, entry):
-        # The status page is not essential: a failure must not block the setup.
+        # The status page and Radar are optional: a failure never blocks.
         status = StatusCoordinator(hass, entry, session, user_agent)
-        await status.async_refresh()
-        # Radar is optional too (it needs Account → Radar → Read on the token).
         radar = RadarCoordinator(hass, entry, client, session, user_agent)
-        await radar.async_refresh()
     else:
         _async_remove_global_devices(hass, entry)
     runtime = MonitorRuntime(client, account, analytics, status, radar)
@@ -118,12 +136,68 @@ async def async_setup_entry(hass: HomeAssistant, entry: MonitorConfigEntry) -> b
         if subentry.subentry_type != SUBENTRY_SITE:
             continue
         site = SiteCoordinator(hass, entry, subentry, session, user_agent)
-        await site.async_config_entry_first_refresh()
+        await site.async_load_history()
         runtime.sites[subentry.subentry_id] = site
     entry.runtime_data = runtime
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    runtime.start = entry.async_create_background_task(
+        hass,
+        _async_start(hass, entry),
+        f"{DOMAIN} first refresh {entry.title}",
+        # Not eager: the platforms may only be forwarded once the entry is loaded.
+        eager_start=False,
+    )
     return True
+
+
+async def _async_start(
+    hass: HomeAssistant, entry: MonitorConfigEntry, delay: float = START_RETRY
+) -> None:
+    """Fetch the first data, then add the entities.
+
+    The account and the analytics must succeed, because the entities depend
+    on them. After a failure this tries again later with a growing delay. A
+    revoked token stops here: the coordinator has started reauth, which
+    reloads the entry.
+    """
+    runtime = entry.runtime_data
+    for coordinator in (runtime.account, runtime.analytics):
+        await coordinator.async_refresh()
+        if not coordinator.last_update_success:
+            if not isinstance(coordinator.last_exception, ConfigEntryAuthFailed):
+                _async_retry_start(hass, entry, delay)
+            return
+    await asyncio.gather(
+        *(
+            coordinator.async_refresh()
+            for coordinator in (
+                runtime.status,
+                runtime.radar,
+                *runtime.sites.values(),
+            )
+            if coordinator is not None
+        )
+    )
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    runtime.platforms_loaded = True
+
+
+@callback
+def _async_retry_start(
+    hass: HomeAssistant, entry: MonitorConfigEntry, delay: float
+) -> None:
+    """Try the first refresh again after a delay."""
+
+    @callback
+    def _retry(_now: datetime) -> None:
+        entry.runtime_data.start = entry.async_create_background_task(
+            hass,
+            _async_start(hass, entry, min(delay * 2, START_RETRY_MAX)),
+            f"{DOMAIN} first refresh {entry.title}",
+            eager_start=False,
+        )
+
+    entry.async_on_unload(async_call_later(hass, delay, _retry))
 
 
 async def _async_update_listener(
@@ -139,7 +213,14 @@ async def _async_update_listener(
 
 async def async_unload_entry(hass: HomeAssistant, entry: MonitorConfigEntry) -> bool:
     """Unload a config entry and save the website history."""
-    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    runtime = entry.runtime_data
+    if runtime.start is not None and not runtime.start.done():
+        # Still starting: stop that first, the platforms are not set up yet.
+        runtime.start.cancel()
+        await asyncio.wait([runtime.start])
+    unloaded = True
+    if runtime.platforms_loaded:
+        unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         for site in entry.runtime_data.sites.values():
             if site.subentry.subentry_id in entry.subentries:

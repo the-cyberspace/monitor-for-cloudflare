@@ -160,6 +160,11 @@ every 10 minutes and 2 GraphQL queries every 15 minutes. All intervals are in th
 from the public Statuspage API of cloudflarestatus.com. Radar costs about 7 requests per poll. Website checks are plain GET requests from Home Assistant
 with a neutral User-Agent; they count as traffic in your own analytics. Nothing is sent anywhere else.
 
+When Home Assistant starts, only the token is checked (one request): a revoked token still asks for a new one and an
+unreachable API still means *retry later*. The first full refresh then runs in the background, so the start of Home
+Assistant does not wait for it; until it is done the entities show as unavailable. If it fails, it is tried again
+after 30 seconds, then after twice as long each time, up to 15 minutes.
+
 ## Free plan notes
 
 On the Free plan the GraphQL API allows `httpRequests1hGroups`, `httpRequests1dGroups` and the raw

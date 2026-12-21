@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
+from typing import Any
+from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
@@ -14,7 +17,11 @@ from pytest_homeassistant.common import (
     async_fire_time_changed,
 )
 
-from custom_components.monitor_for_cloudflare.const import DOMAIN
+from custom_components.monitor_for_cloudflare.api import CloudflareClient
+from custom_components.monitor_for_cloudflare.const import DOMAIN, START_RETRY
+from custom_components.monitor_for_cloudflare.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 
 from .conftest import CloudflareMock, ok, setup, zone
 
@@ -30,7 +37,7 @@ async def test_setup_and_unload(
     key = f"{DOMAIN}.{entry.entry_id}.{next(iter(entry.subentries))}"
     assert key in hass_storage
     await hass.config_entries.async_remove(entry.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert key not in hass_storage
 
 
@@ -58,14 +65,100 @@ async def test_api_down_retries(
 
 
 async def test_api_error_without_permission_code(
-    hass: HomeAssistant, cf: CloudflareMock, entry: MockConfigEntry
+    hass: HomeAssistant,
+    cf: CloudflareMock,
+    entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
 ) -> None:
-    """An unexpected API error (success false) also retries."""
+    """An unexpected API error in the first refresh is retried in the background."""
     cf.settings = {"success": False, "errors": [{"code": 1234, "message": "odd"}]}
     cf.settings_status = 400
     cf.register()
     await setup(hass, entry)
-    assert entry.state is ConfigEntryState.SETUP_RETRY
+    # The start of Home Assistant is not held up: the entry is loaded, but the
+    # entities wait for the first data.
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get("sensor.example_com_zone_status") is None
+    data = await async_get_config_entry_diagnostics(hass, entry)
+    assert data["started"] is False
+    # Still failing after START_RETRY seconds: the next try waits twice as long.
+    freezer.tick(timedelta(seconds=START_RETRY + 1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get("sensor.example_com_zone_status") is None
+    cf.settings = ok({})
+    cf.settings_status = 200
+    cf.register()
+    freezer.tick(timedelta(seconds=START_RETRY + 1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get("sensor.example_com_zone_status") is None
+    freezer.tick(timedelta(seconds=START_RETRY))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get("sensor.example_com_zone_status").state == "active"
+    assert entry.runtime_data.platforms_loaded
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_unload_while_starting(
+    hass: HomeAssistant, cf: CloudflareMock, entry: MockConfigEntry
+) -> None:
+    """An entry that is still waiting for its first data unloads cleanly."""
+    cf.traffic = {"data": None, "errors": [{"message": "internal"}]}
+    cf.register()
+    await setup(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert not entry.runtime_data.platforms_loaded
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_unload_cancels_running_start(
+    hass: HomeAssistant, cf: CloudflareMock, entry: MockConfigEntry
+) -> None:
+    """Unloading during the first refresh stops it before the platforms load."""
+    entry.add_to_hass(hass)
+    gate = asyncio.Event()
+    original = CloudflareClient.async_list_zones
+
+    async def slow(self: CloudflareClient) -> list[dict[str, Any]]:
+        await gate.wait()
+        return await original(self)
+
+    with patch.object(CloudflareClient, "async_list_zones", slow):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert entry.state is ConfigEntryState.LOADED
+        runtime = entry.runtime_data
+        start = runtime.start
+        assert start is not None and not start.done()
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    assert start.cancelled()
+    assert not runtime.platforms_loaded
+    assert hass.states.get("sensor.example_com_zone_status") is None
+
+
+async def test_auth_error_in_first_refresh(
+    hass: HomeAssistant, cf: CloudflareMock, entry: MockConfigEntry, aioclient_mock
+) -> None:
+    """A 401 after the token check starts reauth and stops the start."""
+    cf.register()
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        "https://api.cloudflare.com/client/v4/user/tokens/verify", json=cf.verify
+    )
+    aioclient_mock.get(
+        "https://api.cloudflare.com/client/v4/zones",
+        status=401,
+        json={"success": False, "errors": [{"code": 10000, "message": "auth"}]},
+    )
+    await setup(hass, entry)
+    assert any(
+        f["context"]["source"] == "reauth"
+        for f in hass.config_entries.flow.async_progress()
+    )
+    assert not entry.runtime_data.platforms_loaded
 
 
 async def test_invalid_json_retries(
@@ -137,7 +230,7 @@ async def test_token_expiring_issue(
     cf.register()
     freezer.tick(timedelta(hours=1, minutes=1))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert registry.async_get_issue(DOMAIN, issue_id) is None
 
 
@@ -156,13 +249,24 @@ async def test_status_page_down_does_not_block(
 
 
 async def test_graphql_error_retries(
-    hass: HomeAssistant, cf: CloudflareMock, entry: MockConfigEntry
+    hass: HomeAssistant,
+    cf: CloudflareMock,
+    entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
 ) -> None:
-    """A GraphQL error that is not about permissions is a failure."""
+    """A GraphQL error that is not about permissions is retried in the background."""
+    good = cf.traffic
     cf.traffic = {"data": None, "errors": [{"message": "internal"}]}
     cf.register()
     await setup(hass, entry)
-    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get("sensor.example_com_requests_24h") is None
+    cf.traffic = good
+    cf.register()
+    freezer.tick(timedelta(seconds=START_RETRY + 1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get("sensor.example_com_requests_24h") is not None
 
 
 async def test_graphql_permission_errors(
@@ -196,7 +300,7 @@ async def test_graphql_auth_error(
         json={"success": False, "errors": []},
     )
     await runtime.analytics.async_refresh()
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert any(
         f["context"]["source"] == "reauth"
         for f in hass.config_entries.flow.async_progress()

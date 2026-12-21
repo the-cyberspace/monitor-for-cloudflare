@@ -31,7 +31,7 @@ async def tick(
     """Advance time so the website is checked again."""
     freezer.tick(timedelta(seconds=seconds))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def test_site_online(
@@ -123,7 +123,7 @@ async def test_keyword_and_speed(
         subentry,
         data={**subentry.data, "keyword": "Missing text", "failure_threshold": 1},
     )
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     online = hass.states.get(ONLINE)
     assert online.state == "off"
     assert online.attributes["keyword_found"] is False
@@ -154,12 +154,12 @@ async def test_pause(
         == checks
     )
     await hass.config_entries.async_reload(entry.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(switch).state == "off"
     await hass.services.async_call(
         "switch", "turn_on", {"entity_id": switch}, blocking=True
     )
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(ONLINE).state == "on"
 
 
@@ -256,6 +256,6 @@ async def test_remove_site(
     await entry.runtime_data.sites[subentry_id].async_save()
     assert key in hass_storage
     hass.config_entries.async_remove_subentry(entry, subentry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert key not in hass_storage
     assert hass.states.get(ONLINE) is None

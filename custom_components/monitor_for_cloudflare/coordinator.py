@@ -13,6 +13,7 @@ Five coordinators run on their own interval so the Cloudflare API limit
 
 from __future__ import annotations
 
+import asyncio
 from collections import Counter, deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -111,6 +112,9 @@ class MonitorRuntime:
     status: StatusCoordinator | None
     radar: RadarCoordinator | None
     sites: dict[str, SiteCoordinator] = field(default_factory=dict)
+    # First refresh in the background; the platforms follow once it is done.
+    start: asyncio.Task[None] | None = None
+    platforms_loaded: bool = False
 
 
 type MonitorConfigEntry = ConfigEntry[MonitorRuntime]
@@ -180,6 +184,14 @@ class AccountCoordinator(DataUpdateCoordinator[AccountData]):
         self._account_missing: list[str] = []
         self._ssl: ssl.SSLContext | None = None
         self._poll = 0
+
+    @callback
+    def async_set_token(self, token: dict[str, Any]) -> None:
+        """Use a token check done during setup, so the first refresh skips it."""
+        now = dt_util.utcnow()
+        self._token = token
+        self._token_checked = now
+        self._update_token_issue(now)
 
     async def _async_update_data(self) -> AccountData:
         try:
@@ -1169,7 +1181,8 @@ class SiteCoordinator(DataUpdateCoordinator[SiteData]):
         self.paused = False
         self.last: CheckResult | None = None
 
-    async def _async_setup(self) -> None:
+    async def async_load_history(self) -> None:
+        """Load the stored history (during setup, before the first check)."""
         stored = await self._store.async_load() or {}
         self.samples = deque(
             (float(t), None if m is None else float(m), bool(ok))

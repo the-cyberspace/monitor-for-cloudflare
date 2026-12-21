@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.5 (2026-12-21)
+
+- Faster start of Home Assistant: during setup only the token is checked (one request). The first full refresh of
+  zones, analytics, status page, Radar and websites runs in the background, and the entities are added when it is
+  done. A revoked token still starts reauthentication and an unreachable API still makes the setup retry; a failure
+  in the background refresh is retried after 30 seconds, doubling up to 15 minutes.
+- Diagnostics work before the first refresh has finished.
+
 ## 0.2.4 (2026-12-18)
 
 - README in the same layout as the other projects: a second badge row, one example dashboard at the top and

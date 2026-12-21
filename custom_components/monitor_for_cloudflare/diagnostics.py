@@ -57,6 +57,15 @@ async def async_get_config_entry_diagnostics(
     """Return redacted diagnostics for a config entry."""
     runtime = entry.runtime_data
     account = runtime.account.data
+    if account is None:
+        # The first refresh (in the background) has not finished yet.
+        return {
+            "entry": async_redact_data(
+                {"data": dict(entry.data), "options": dict(entry.options)}, TO_REDACT
+            ),
+            "started": False,
+            "api_requests_since_start": runtime.client.request_count,
+        }
     zones: dict[str, Any] = {}
     for index, zone in enumerate(account.zones.values()):
         analytics = (runtime.analytics.data or {}).get(zone.zone["id"])

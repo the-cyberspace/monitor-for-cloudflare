@@ -162,6 +162,8 @@ async def test_reauth(
     assert result["reason"] == "reauth_successful"
     assert entry.data[CONF_API_TOKEN] == "new-token"
     assert entry.unique_id == "newid"
+    # The entry reloads; let its first refresh (in the background) finish.
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def test_reconfigure(
@@ -176,6 +178,8 @@ async def test_reconfigure(
     )
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_API_TOKEN] == "other-token"
+    # The entry reloads; let its first refresh (in the background) finish.
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def test_options(
@@ -206,7 +210,7 @@ async def test_options(
         result["flow_id"], values
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert entry.options["fast_threshold"] == 800
     assert hass.states.get("sensor.cloudflare_status_europe") is not None
 
@@ -247,7 +251,7 @@ async def test_site_subentry(
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "www.example.com"
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert len(entry.subentries) == 2
 
     result = await hass.config_entries.subentries.async_init(
@@ -273,5 +277,5 @@ async def test_site_subentry(
         result["flow_id"], changed
     )
     assert result["reason"] == "reconfigure_successful"
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert entry.subentries[site.subentry_id].data["keyword"] == "Domain"
